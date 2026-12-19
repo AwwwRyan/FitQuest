@@ -1,0 +1,49 @@
+# Setup (every manual step)
+
+Nothing here is automated. Do the steps in order. Keys you paste into commands are not secrets (see "What is secret" at the end).
+
+## 0. Tools you need
+- Flutter (installed at `E:\Flutter\flutter`), Android SDK + an emulator or a phone with USB debugging, JDK 21.
+- A Google account and a Supabase account (free tier is enough).
+
+## 1. Create the Supabase project
+1. Go to https://supabase.com, sign in, **New project**. Pick a name (e.g. `questfit`), a strong database password (save it in a password manager, never in the repo), and the region closest to your users.
+2. Wait about two minutes until the project is ready.
+3. **Project Settings -> API**: copy the **Project URL** and the **Publishable key** (a legacy `anon` key also works). Never use the `secret` / `service_role` key in the app; the app refuses to start with one.
+4. Apply the database migration. Easiest: **SQL Editor -> New query**, paste the contents of `supabase/migrations/20261218000000_profiles_and_weight.sql`, **Run**. (Later phases switch to the Supabase CLI: `supabase link` then `supabase db push`.)
+5. Check: **Table Editor** shows `profiles` and `weight_entries` with a "RLS enabled" badge.
+
+## 2. Create the Google Cloud project and OAuth clients
+1. Go to https://console.cloud.google.com, create a project (e.g. `questfit`).
+2. **Google Auth Platform -> Branding** (formerly "OAuth consent screen"): app name `QuestFit`, your support email, and your developer contact email. Audience: **External**. While testing, add your own Google account (and friends) under **Audience -> Test users**. Before the public release, publish the app (Phase 8).
+3. **Google Auth Platform -> Clients -> Create client -> Web application**. Name it `questfit-web`. No redirect URIs are needed for native sign-in. Copy the **Client ID**. This is your `GOOGLE_WEB_CLIENT_ID`. Also copy the **Client secret** (only Supabase needs it).
+4. Get your SHA-1 fingerprints.
+   - Debug key (local testing): in a terminal run
+     `keytool -list -v -keystore "%USERPROFILE%\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android`
+     and copy the `SHA1:` line.
+   - Release key (Play Store): created in Phase 8. When Play App Signing is on, also add the SHA-1 shown in Play Console -> **App integrity**. Add both to Google Cloud.
+5. **Clients -> Create client -> Android**. Name `questfit-android-debug`, package name `dev.aryansrivastava.questfit`, paste the debug SHA-1. Repeat later for release (`questfit-android-release`). Copy each Android client ID.
+
+## 3. Turn on Google in Supabase
+1. Supabase dashboard -> **Authentication -> Sign In / Providers -> Google**.
+2. Enable it. **Client IDs**: paste the Web client ID, then a comma, then each Android client ID (debug, release). **Client secret**: paste the Web client secret.
+3. Leave **Skip nonce checks** OFF (the Android flow does not need it; turn it on only if sign-in fails with a nonce error and tell Claude so it can be logged in KNOWN_ISSUES).
+4. Save.
+
+## 4. Run the app
+`flutter run`. The development project's Supabase URL, publishable key and Google Web client ID are the defaults in `lib/core/env.dart` (D-046), so no flags are needed. To use different values (for example a separate production project), override them: `flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_PUBLISHABLE_KEY=... --dart-define=GOOGLE_WEB_CLIENT_ID=...`. If you set up your own project from scratch, edit those three defaults.
+
+## 5. Check it works
+Sign in with Google -> fill the profile form -> Home shows your calorie target. In Supabase **Table Editor**, `profiles` and `weight_entries` each have one row for you.
+
+## 6. Troubleshooting
+- "Couldn't sign you in" immediately: SHA-1 or package name in the Android client does not match the build you are running (debug vs release), or the Android client ID is missing from the Supabase Client IDs list.
+- Sign-in dialog shows but then fails with a token error: the `GOOGLE_WEB_CLIENT_ID` is not the **Web** client, or it is not in the Supabase Client IDs list.
+- "Access blocked" from Google: your account is not a test user yet (step 2.2).
+
+## What is secret
+- NOT secret (safe in the code defaults or `--dart-define`): Supabase URL, publishable/anon key, Google Web client ID. RLS protects the data.
+- SECRET (never in the repo or app): Supabase `secret` / `service_role` key, database password, Google client secret, any AI provider keys (Phase 2, stored as Edge Function secrets).
+
+## Later phases
+Edge Function secrets, AI provider keys, privacy policy hosting at `questfit.aryansrivastava.dev/privacy` (DNS record + Vercel or GitHub Pages), Play Console and data-safety steps are added here in the phase that needs them.

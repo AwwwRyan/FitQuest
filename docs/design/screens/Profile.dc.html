@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0C134F}
+a{color:#D4ADFC}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="width: 390px; height: 1290px; box-sizing: border-box; background: #0C134F; color: #FFFFFF; font-family: Inter, sans-serif; position: relative; overflow: hidden">
+
+<div style="position: relative; height: 290px; overflow: hidden">
+<img src="/_blob/291bcd3bb75f203b7d231784a46fa535" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 30%; display: block; filter: blur(2px)">
+<div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(92,70,156,0.55) 0%, rgba(12,19,79,0.75) 55%, #0C134F 100%)"></div>
+<a href="AthHome.dc.html" aria-label="Back" style="position: absolute; left: 20px; top: 32px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,0.08); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+<a href="ProfileEdit.dc.html" style="position: absolute; right: 20px; top: 32px; height: 44px; padding: 0 18px; border-radius: 999px; background: rgba(255,255,255,0.08); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); color: #FFFFFF; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</a>
+<div style="position: absolute; left: 0; right: 0; bottom: 18px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+<div style="width: 96px; height: 96px; border-radius: 50%; padding: 3px; background: linear-gradient(160deg, #D4ADFC, #5C469C)"><div style="width: 100%; height: 100%; border-radius: 50%; background: #1D267D; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; color: #D4ADFC">N</div></div>
+<h1 style="margin: 6px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700">[NAME]</h1>
+<p style="margin: 0; font-size: 13px; color: #B9B3E6">Training since Dec 2026 · Goal: maintain</p>
+</div>
+</div>
+
+<div style="padding: 4px 20px 40px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="border-radius: 20px; padding: 14px 12px; text-align: center; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18)"><p style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; color: #D4ADFC">12</p><p style="margin: 2px 0 0; font-size: 12px; color: #B9B3E6">day streak</p></div>
+<div style="border-radius: 20px; padding: 14px 12px; text-align: center; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18)"><p style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700">104</p><p style="margin: 2px 0 0; font-size: 12px; color: #B9B3E6">workouts</p></div>
+<div style="border-radius: 20px; padding: 14px 12px; text-align: center; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18)"><p style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700">5</p><p style="margin: 2px 0 0; font-size: 12px; color: #B9B3E6">badges</p></div>
+</div>
+
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0 4px; font-family: 'Space Grotesk', sans-serif; font-size: 16px">{{sec.title}}</h2>
+<div style="border-radius: 22px; padding: 2px 16px; background: #141C66">
+<sc-for list="{{sec.rows}}" as="r" hint-placeholder-count="3">
+<a href="ProfileEdit.dc.html" style="min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: {{r.line}}; color: #FFFFFF; text-decoration: none">
+<span style="font-size: 14px; font-weight: 500">{{r.label}}</span>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: {{r.valColor}}">{{r.value}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8F89C4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+</a>
+</sc-for>
+</div>
+</div>
+</sc-for>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<button style="height: 54px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); color: #FFFFFF; font: 600 15px Inter, sans-serif">Sign out</button>
+<button style="height: 48px; border-radius: 999px; background: transparent; border: 1px solid rgba(255,138,154,0.45); color: #FFB3BE; font: 600 14px Inter, sans-serif">Delete account and data</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1290}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mk = (title, rows) => ({ title, rows: rows.map(([label, value, hi], i) => ({ label, value, valColor: hi ? '#D4ADFC' : '#B9B3E6', line: i < rows.length - 1 ? '1px solid #26307F' : '0' })) });
+    return {
+      sections: [
+        mk('Body', [['Height', '175 cm'], ['Weight', '72.4 kg'], ['Date of birth', '14 Mar 1999'], ['Sex', 'Male']]),
+        mk('Goals and targets', [['Goal', 'Maintain', true], ['Activity level', 'Moderate'], ['Calories', '2,620 kcal'], ['Protein', '130 g'], ['Water', '3 L']]),
+        mk('App', [['Health Connect', 'Connected', true], ['Time zone', 'Asia/Kolkata'], ['Units', 'kg · cm']])
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

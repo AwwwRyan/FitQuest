@@ -1,0 +1,37 @@
+# Open Questions
+
+Business-logic questions only. Each is asked in the phase shown. Answers move into DECISIONS.md.
+
+## Phase 1
+- ~~Q-001 Which weight feeds targets: latest entry or 7-day average?~~ **Answered -> D-026**
+- ~~Q-002 Calorie safety floor value?~~ **Answered -> D-028**
+- ~~Q-003 How are targets rounded (e.g. nearest 10 kcal / 5 g)?~~ **Answered -> D-029**
+- ~~Q-004 Do past days use the target in effect that day, or today's target?~~ **Answered -> D-030**
+- ~~Q-005 App id / package name (e.g. com.something.questfit) and final app name?~~ **Answered -> D-031 / D-032, app id still to confirm**
+- ~~Q-006 Do you already have a Supabase project and Google Cloud project, or should SETUP.md walk through creating them?~~ **Answered -> D-033**
+
+- ~~Q-017 Minimum age for the app? Provisionally 18 (calorie targets for minors are unsafe, and under-13 data has legal limits). Asked at the end of Phase 1.~~ **Answered -> D-045**
+- ~~Q-018 Provisional rule: if BMI is under 18.5, the "lose" goal is treated as "maintain" (no deficit). Keep, change the threshold, or drop it? Asked at the end of Phase 1.~~ **Answered -> D-045**
+
+## Phase 3
+- Q-007 Delete the photo from storage when its meal is deleted?
+- Q-008 Delete the uploaded photo if the review is discarded?
+- Q-009 Gram-rescaling edge cases (zero grams, hand-edited fields, items added manually).
+
+## Phase 4
+- Q-010 How should exercise names be normalised? PRs by heaviest weight or estimated 1RM?
+
+## Phase 6
+- Q-011 What counts as a log day for the streak?
+- Q-012 Do freezes apply automatically or does the user tap to use one?
+- Q-013 How are fallback quests chosen?
+
+## Phase 7
+- Q-014 Are empty/partial days excluded from averages?
+- Q-015 What counts as hitting a target?
+- Q-016 What tone should the AI summary use?
+
+## Phase 1b (profile screens)
+- ~~Water target~~ Answered: 35 ml per kg, nearest 250 ml (D-057).
+- **Does the + fan out (Workout and Food) or open Log workout directly?** DESIGN_SPEC says the latter; you chose the fan-out later (D-049). Kept the fan-out until you say otherwise.
+- **Avatar photo.** Where is it stored (Supabase Storage bucket, needs a Phase 2 policy) and is it required or optional?

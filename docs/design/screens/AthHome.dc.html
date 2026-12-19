@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0C134F}
+a{color:#D4ADFC}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="width: 390px; height: 990px; box-sizing: border-box; background: #0C134F; color: #FFFFFF; font-family: Inter, sans-serif; position: relative; overflow: hidden">
+<div style="padding: 20px 20px 110px; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; align-items: center; justify-content: space-between; padding-top: 12px">
+<div>
+<p style="margin: 0; font-size: 13px; color: #B9B3E6">Friday, 18 Dec</p>
+<h1 style="margin: 2px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700">Hey, [NAME]</h1>
+</div>
+<div style="display: flex; align-items: center; gap: 8px"><div style="height: 36px; padding: 0 12px; border-radius: 99px; background: rgba(255,255,255,0.08); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 6px 20px rgba(4,8,40,0.3); display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #D4ADFC">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8 0 4 3 7 7 7z"/></svg>12 days</div><a href="Profile.dc.html" aria-label="Your profile" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; padding: 2px; background: linear-gradient(160deg, #D4ADFC, #5C469C); text-decoration: none"><span style="width: 100%; height: 100%; border-radius: 50%; background: #1D267D; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; color: #D4ADFC">N</span></a></div>
+</div>
+
+<div style="border-radius: 24px; padding: 18px; background: radial-gradient(circle at 85% 10%, rgba(212,173,252,0.35) 0%, rgba(212,173,252,0) 45%), linear-gradient(140deg, #5C469C 0%, #1D267D 65%, #141C66 100%); display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px">Today</h2><span style="font-size: 12px; color: #EDE0FF">Goal: maintain</span></div>
+<div>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; color: #EDE0FF">Calories</span><span style="font-size: 13px; color: #EDE0FF">880 left</span></div>
+<p style="margin: 2px 0 8px; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; line-height: 1.1">1,420<span style="font-size: 15px; color: #D7CFF5; font-weight: 500"> / 2,300 kcal</span></p>
+<div style="height: 10px; background: rgba(255,255,255,0.18); border-radius: 99px"><div style="width: 62%; height: 10px; background: #D4ADFC; border-radius: 99px"></div></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{today}}" as="t" hint-placeholder-count="3">
+<div style="background: rgba(12,19,79,0.45); border-radius: 14px; padding: 12px">
+<p style="margin: 0; font-size: 12px; color: #D7CFF5">{{t.label}}</p>
+<p style="margin: 2px 0 8px; font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 700">{{t.value}}<span style="font-size: 12px; color: #D7CFF5; font-weight: 500">{{t.of}}</span></p>
+<div style="height: 5px; background: rgba(255,255,255,0.18); border-radius: 99px"><div style="width: {{t.pct}}; height: 5px; background: #D4ADFC; border-radius: 99px"></div></div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<a href="AthWorkout.dc.html" style="position: relative; height: 180px; border-radius: 22px; overflow: hidden; background: #141C66; color: #FFFFFF; text-decoration: none; display: block"><img src="/_blob/a93b9495c308f850bc4bb0d34285125e" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block"><div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,19,79,0) 25%, rgba(12,19,79,0.95) 100%)"></div><span style="position: absolute; right: 12px; top: 12px; width: 34px; height: 34px; border-radius: 50%; background: #D4ADFC; color: #0C134F; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span style="position: absolute; left: 14px; bottom: 14px; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; line-height: 1.15">Log<br>workout</span></a>
+<a href="AthMeal.dc.html" style="position: relative; height: 180px; border-radius: 22px; overflow: hidden; background: #141C66; color: #FFFFFF; text-decoration: none; display: block"><img src="/_blob/64ae5ca3ab34c14e3d2616981deaf7c3" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block"><div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,19,79,0) 25%, rgba(12,19,79,0.95) 100%)"></div><span style="position: absolute; right: 12px; top: 12px; width: 34px; height: 34px; border-radius: 50%; background: #D4ADFC; color: #0C134F; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span style="position: absolute; left: 14px; bottom: 14px; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; line-height: 1.15">Log<br>food</span></a>
+</div>
+
+<div style="border-radius: 20px; padding: 16px 18px; background: linear-gradient(120deg, #5C469C 0%, #1D267D 100%); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #D4ADFC">WEEKLY QUEST</span><a href="AthQuests.dc.html" style="font-size: 13px; font-weight: 600; text-decoration: none">All quests</a></div>
+<h3 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px">Train 4 times</h3>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<div style="height: 8px; border-radius: 99px; background: #D4ADFC"></div><div style="height: 8px; border-radius: 99px; background: #D4ADFC"></div><div style="height: 8px; border-radius: 99px; background: #D4ADFC"></div><div style="height: 8px; border-radius: 99px; background: rgba(255,255,255,0.2)"></div>
+</div>
+<span style="font-size: 13px; color: #EDE0FF">3 of 4 done · one more session</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0 0 2px; font-family: 'Space Grotesk', sans-serif; font-size: 18px">Recent</h2>
+<div style="background: #141C66; border-radius: 14px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center"><div><p style="margin: 0; font-size: 14px; font-weight: 500">Push day · 48 min</p><p style="margin: 2px 0 0; font-size: 12px; color: #B9B3E6">Bench PR: 62.5 kg × 8</p></div><span style="font-size: 11px; font-weight: 700; color: #0C134F; background: #D4ADFC; padding: 3px 7px; border-radius: 6px">PR</span></div>
+<div style="background: #141C66; border-radius: 14px; padding: 10px 14px 10px 10px; display: flex; gap: 12px; align-items: center"><img src="/_blob/70023d6b667fe060ae6cffa735a0dc83" alt="" style="width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex-shrink: 0"><div><p style="margin: 0; font-size: 14px; font-weight: 500">Lunch · paneer wrap</p><p style="margin: 2px 0 0; font-size: 12px; color: #B9B3E6">520 kcal · 32 g protein</p></div></div>
+</div>
+</div>
+
+<nav aria-label="Main" style="position: absolute; left: 14px; right: 14px; bottom: 16px; height: 68px; display: flex; align-items: center; gap: 10px"><div style="flex-grow: 1; height: 68px; box-sizing: border-box; padding: 6px; border-radius: 999px; background: rgba(255,255,255,0.1); -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 12px 32px rgba(4,8,40,0.5); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px"><a href="AthHome.dc.html" aria-current="page" style="height: 56px; border-radius: 999px; background: rgba(255,255,255,0.16); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2); color: #FFFFFF; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a><a href="AthBody.dc.html" style="height: 56px; border-radius: 999px; color: #B9B3E6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>Body</a><a href="AthQuests.dc.html" style="height: 56px; border-radius: 999px; color: #B9B3E6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>Quests</a><a href="AthProgress.dc.html" style="height: 56px; border-radius: 999px; color: #B9B3E6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progress</a></div><a href="AthWorkout.dc.html" aria-label="Log something" style="width: 68px; height: 68px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.1); -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 12px 32px rgba(4,8,40,0.5); color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":990}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      today: [
+        { label: 'Protein', value: '86', of: ' / 140 g', pct: '61%' },
+        { label: 'Water', value: '1.8', of: ' / 3 L', pct: '60%' },
+        { label: 'Sleep', value: '7h 10m', of: '', pct: '90%' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

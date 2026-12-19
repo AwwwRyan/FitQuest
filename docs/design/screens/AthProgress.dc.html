@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Progress</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0C134F}
+a{color:#D4ADFC}a:hover{color:#FFFFFF}
+.seg{position:relative}.seg>.seg-ind{position:absolute;top:4px;bottom:4px;left:4px;border-radius:999px;pointer-events:none;transition:transform 460ms cubic-bezier(0.34,1.45,0.64,1)}.seg>button{position:relative;z-index:1;cursor:pointer;transition:color 220ms ease,transform 160ms ease}.seg>button:active{transform:scale(0.95)}@media (prefers-reduced-motion: reduce){.seg>.seg-ind,.seg>button{transition:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 1320px; box-sizing: border-box; background: #0C134F; color: #FFFFFF; font-family: Inter, sans-serif; position: relative; overflow: hidden">
+
+<div style="position: relative; height: 230px; background: #0C134F; overflow: hidden">
+<img src="/_blob/291bcd3bb75f203b7d231784a46fa535" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 40%; display: block">
+<div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(12,19,79,0.9) 0%, rgba(12,19,79,0.2) 65%), linear-gradient(0deg, #0C134F 0%, rgba(12,19,79,0) 50%)"></div>
+<h1 style="position: absolute; left: 20px; top: 32px; margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700">Progress</h1>
+<div style="position: absolute; left: 20px; bottom: 16px; width: 190px">
+<p style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 36px; font-weight: 700; line-height: 1">{{cur.workouts}}</p>
+<p style="margin: 4px 0 0; font-size: 13px; color: #EDE0FF">workouts · {{cur.label}}</p>
+</div>
+</div>
+
+<div style="padding: 10px 20px 110px; display: flex; flex-direction: column; gap: 16px">
+<div class="seg" role="tablist" aria-label="Time range" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; background: rgba(255,255,255,0.08); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 6px 20px rgba(4,8,40,0.3); padding: 4px; border-radius: 999px">
+<div class="seg-ind" aria-hidden="true" style="width: calc((100% - 8px - 16px) / 5); transform: translateX(calc({{rangeIdx}} * (100% + 4px))); box-sizing: border-box; background: rgba(212,173,252,0.3); border: 1px solid rgba(212,173,252,0.55); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3)"></div>
+<sc-for list="{{ranges}}" as="r" hint-placeholder-count="5">
+<button role="tab" aria-selected="{{r.sel}}" onClick="{{r.pick}}" style="height: 38px; border-radius: 999px; background: transparent; border: 1px solid transparent; color: {{r.fg}}; font: 700 13px Inter, sans-serif">{{r.short}}</button>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{cur.tiles}}" as="t" hint-placeholder-count="4">
+<div style="background: #141C66; border-radius: 16px; padding: 14px"><p style="margin: 0; font-size: 12px; color: #B9B3E6">{{t.label}}</p><p style="margin: 4px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">{{t.value}}</p><p style="margin: 2px 0 0; font-size: 12px; color: #D4ADFC">{{t.delta}}</p></div>
+</sc-for>
+</div>
+
+<div style="border-radius: 20px; padding: 16px 18px; background: linear-gradient(140deg, #5C469C 0%, #1D267D 70%); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px">Workouts per {{cur.unit}}</h2></div>
+<div style="display: flex; align-items: flex-end; gap: 6px; height: 80px">
+<sc-for list="{{cur.bars}}" as="b" hint-placeholder-count="7"><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><div style="width: 100%; height: {{b.h}}; border-radius: 6px; background: {{b.bg}}"></div><span style="font-size: 10px; color: #EDE0FF">{{b.l}}</span></div></sc-for>
+</div>
+<sc-if value="{{noSummary}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{summarise}}" style="height: 46px; border-radius: 999px; background: linear-gradient(180deg, rgba(236,220,255,0.96) 0%, rgba(212,173,252,0.9) 100%); border: 1px solid rgba(255,255,255,0.55); box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 8px 24px rgba(212,173,252,0.28); color: #0C134F; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 15px Inter, sans-serif"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg><span>Summarise {{cur.label}} with AI</span></button>
+</sc-if>
+<sc-if value="{{hasSummary}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid rgba(212,173,252,0.3); padding-top: 12px">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #D4ADFC">AI SUMMARY · {{cur.labelCaps}}</span>
+<sc-for list="{{cur.insights}}" as="i" hint-placeholder-count="3"><p style="margin: 0; font-size: 14px; line-height: 1.45">{{i}}</p></sc-for>
+</div>
+</sc-if>
+</div>
+
+<a href="AthMeal.dc.html" style="position: relative; overflow: hidden; height: 92px; box-sizing: border-box; background: #141C66; border: 1px solid #5C469C; border-radius: 18px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; color: #FFFFFF; text-decoration: none"><img src="/_blob/7fb6b55e5a5d9baa8da65d529fa92fbc" alt="" style="position: absolute; right: 0; top: 0; width: 60%; height: 100%; object-fit: cover"><span style="position: absolute; inset: 0; background: linear-gradient(90deg, #141C66 40%, rgba(20,28,102,0.2) 100%)"></span>
+<span style="position: relative"><span style="display: block; font-weight: 600; font-size: 15px">Food over time</span><span style="display: block; margin-top: 2px; font-size: 12px; color: #B9B3E6">Calories, protein and meals by period</span></span>
+<svg style="position: relative" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D4ADFC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+</a>
+
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px">Personal records</h2>
+<div style="background: #141C66; border-radius: 18px; padding: 6px 16px 4px">
+<p style="margin: 8px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #D4ADFC">LIFTS</p>
+<sc-for list="{{lifts}}" as="p" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #26307F; font-size: 14px"><span style="font-weight: 500">{{p.name}}</span><span style="color: #EDE0FF">{{p.val}}</span></div></sc-for>
+<p style="margin: 12px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #A58BE0">RUNS</p>
+<sc-for list="{{runs}}" as="p" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #26307F; font-size: 14px"><span style="font-weight: 500">{{p.name}}</span><span style="color: #EDE0FF">{{p.val}}</span></div></sc-for>
+</div>
+</div>
+
+<nav aria-label="Main" style="position: absolute; left: 14px; right: 14px; bottom: 16px; height: 68px; display: flex; align-items: center; gap: 10px"><div style="flex-grow: 1; height: 68px; box-sizing: border-box; padding: 6px; border-radius: 999px; background: rgba(255,255,255,0.1); -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 12px 32px rgba(4,8,40,0.5); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px"><a href="AthHome.dc.html" style="height: 56px; border-radius: 999px; color: #B9B3E6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a><a href="AthBody.dc.html" style="height: 56px; border-radius: 999px; color: #B9B3E6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>Body</a><a href="AthQuests.dc.html" style="height: 56px; border-radius: 999px; color: #B9B3E6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>Quests</a><a href="AthProgress.dc.html" aria-current="page" style="height: 56px; border-radius: 999px; background: rgba(255,255,255,0.16); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2); color: #FFFFFF; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progress</a></div><a href="AthWorkout.dc.html" aria-label="Log something" style="width: 68px; height: 68px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: rgba(255,255,255,0.1); -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 12px 32px rgba(4,8,40,0.5); color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1320}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { range: 'w', summary: {} }; }
+  renderVals() {
+    const D = {
+      w: { short: 'Week', label: 'this week', unit: 'day', workouts: '3', bars: [['M',1],['T',0],['W',1],['T',0],['F',1],['S',0],['S',0]],
+           tiles: [['Running', '9.5 km', '+2 km vs last week'], ['Avg protein', '112 g', '+8 g'], ['Avg sleep', '6h 50m', '−15 min'], ['Weight', '72.4 kg', '−0.2 kg']],
+           insights: ['Your bench went up after the nights you slept 7h+.', 'Protein dipped on Saturday and Sunday.', 'On rest days your water drops to about 1.5 L.'] },
+      m: { short: 'Month', label: 'this month', unit: 'week', workouts: '12', bars: [['W1',3],['W2',4],['W3',2],['W4',3]],
+           tiles: [['Running', '38 km', '+6 km'], ['Avg protein', '108 g', '+5 g'], ['Avg sleep', '7h 02m', '+10 min'], ['Weight', '72.4 kg', '−0.6 kg']],
+           insights: ['Week 3 was your lightest week: 2 sessions.', 'Your 5K pace improved by 20 seconds per km.', 'Protein was on target on 17 of 30 days.'] },
+      m3: { short: '3M', label: 'last 3 months', unit: 'month', workouts: '34', bars: [['Oct',10],['Nov',12],['Dec',12]],
+           tiles: [['Running', '102 km', '+18 km'], ['Avg protein', '104 g', '+12 g'], ['Avg sleep', '6h 58m', 'steady'], ['Weight', '72.4 kg', '−1.4 kg']],
+           insights: ['You have trained at least twice every week since October.', 'Bench went from 55 to 62.5 kg.', 'Sleep was most consistent in November.'] },
+      m6: { short: '6M', label: 'last 6 months', unit: 'month', workouts: '61', bars: [['Jul',8],['Aug',9],['Sep',10],['Oct',10],['Nov',12],['Dec',12]],
+           tiles: [['Running', '190 km', '+40 km'], ['Avg protein', '98 g', '+20 g'], ['Avg sleep', '6h 51m', '+12 min'], ['Weight', '72.4 kg', '−2.1 kg']],
+           insights: ['Workouts per month have risen every month since July.', 'Your longest run grew from 5 km to 10 km.', 'Protein has climbed steadily, up about 20 g a day.'] },
+      y: { short: 'Year', label: 'this year', unit: 'month', workouts: '104', bars: [['J',6],['F',7],['M',8],['A',7],['M',9],['J',9],['J',8],['A',9],['S',10],['O',10],['N',12],['D',12]],
+           tiles: [['Running', '340 km', 'first year logged'], ['Avg protein', '95 g', ''], ['Avg sleep', '6h 48m', ''], ['Weight', '72.4 kg', '−3.0 kg']],
+           insights: ['104 workouts this year, about 2 a week.', 'November and December were your strongest months.', 'You set 9 personal records, most of them since September.'] }
+    };
+    const key = this.state.range;
+    const d = D[key];
+    const max = Math.max(...d.bars.map((b) => b[1]), 1);
+    const cur = {
+      ...d,
+      labelCaps: d.label.toUpperCase(),
+      tiles: d.tiles.map(([label, value, delta]) => ({ label, value, delta })),
+      bars: d.bars.map(([l, v]) => ({ l, h: Math.max(4, Math.round((v / max) * 60)) + 'px', bg: v === max ? '#D4ADFC' : 'rgba(255,255,255,0.25)' }))
+    };
+    const done = !!this.state.summary[key];
+    return {
+      cur,
+      noSummary: !done,
+      hasSummary: done,
+      summarise: () => this.setState({ summary: { ...this.state.summary, [key]: true } }),
+      rangeIdx: ['w', 'm', 'm3', 'm6', 'y'].indexOf(key),
+      ranges: ['w', 'm', 'm3', 'm6', 'y'].map((k) => ({ short: D[k].short, sel: k === key ? 'true' : 'false', bg: k === key ? 'rgba(212,173,252,0.3)' : 'transparent', bd: k === key ? '1px solid rgba(212,173,252,0.55)' : '1px solid transparent', sh: k === key ? 'inset 0 1px 0 rgba(255,255,255,0.3)' : 'none', fg: k === key ? '#FFFFFF' : '#B9B3E6', pick: () => this.setState({ range: k }) })),
+      lifts: [{ name: 'Bench press', val: '62.5 kg × 8' }, { name: 'Squat', val: '80 kg × 5' }, { name: 'Deadlift', val: '100 kg × 3' }],
+      runs: [{ name: '5K', val: '27:40' }, { name: '10K', val: '58:12' }, { name: 'Longest run', val: '12.4 km' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Create or edit profile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0C134F}
+a{color:#D4ADFC}a:hover{color:#FFFFFF}
+.pf input::placeholder{color:#8F89C4}
+.seg{position:relative}.seg>.seg-ind{position:absolute;top:4px;bottom:4px;left:4px;border-radius:999px;pointer-events:none;transition:transform 460ms cubic-bezier(0.34,1.45,0.64,1)}.seg>button{position:relative;z-index:1;cursor:pointer;transition:color 220ms ease,transform 160ms ease}.seg>button:active{transform:scale(0.95)}@media (prefers-reduced-motion: reduce){.seg>.seg-ind,.seg>button{transition:none}}
+</style>
+</helmet>
+<div class="pf" style="width: 390px; height: 1280px; box-sizing: border-box; background: #0C134F; color: #FFFFFF; font-family: Inter, sans-serif; position: relative; overflow: hidden">
+<div style="position: absolute; left: -80px; top: -120px; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle, rgba(92,70,156,0.55) 0%, rgba(92,70,156,0) 70%)"></div>
+
+<div style="position: relative; padding: 20px 20px 40px; display: flex; flex-direction: column; gap: 22px">
+
+<div style="display: flex; align-items: center; gap: 12px; padding-top: 12px">
+<sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}">
+<a href="Profile.dc.html" aria-label="Back to profile" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; background: rgba(255,255,255,0.08); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+</sc-if>
+<div>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700">{{title}}</h1>
+<p style="margin: 4px 0 0; font-size: 13px; color: #B9B3E6">{{subtitle}}</p>
+</div>
+</div>
+
+<div style="display: flex; align-items: center; gap: 16px">
+<button aria-label="Add a profile photo" style="position: relative; width: 88px; height: 88px; flex-shrink: 0; border-radius: 50%; background: rgba(255,255,255,0.08); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); color: #D4ADFC; display: flex; align-items: center; justify-content: center">
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+<span style="position: absolute; right: -2px; bottom: -2px; width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(180deg, rgba(236,220,255,0.96), rgba(212,173,252,0.9)); border: 1px solid rgba(255,255,255,0.55); color: #0C134F; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+</button>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 6px">
+<label for="pf-name" style="font-size: 13px; font-weight: 600">Name</label>
+<input id="pf-name" placeholder="What should we call you?" value="{{name}}" style="box-sizing: border-box; width: 100%; height: 50px; border-radius: 999px; background: rgba(255,255,255,0.08); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); color: #FFFFFF; padding: 0 18px; font: 500 15px Inter, sans-serif">
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 600">Sex</span>
+<div class="seg" role="radiogroup" aria-label="Sex" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22)">
+<div class="seg-ind" aria-hidden="true" style="width: calc((100% - 8px - 4px) / 2); transform: translateX(calc({{sexIdx}} * (100% + 4px))); box-sizing: border-box; background: rgba(212,173,252,0.3); border: 1px solid rgba(212,173,252,0.55); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3)"></div>
+<sc-for list="{{sexes}}" as="o" hint-placeholder-count="2">
+<button role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="height: 42px; border-radius: 999px; background: transparent; border: 1px solid transparent; color: {{o.fg}}; font: 600 14px Inter, sans-serif">{{o.label}}</button>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 12px; color: #B9B3E6">Used only to estimate your calorie needs.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px; grid-column: 1 / -1">
+<label for="pf-dob" style="font-size: 13px; font-weight: 600">Date of birth</label>
+<div style="position: relative">
+<input id="pf-dob" placeholder="DD / MM / YYYY" value="{{dob}}" style="box-sizing: border-box; width: 100%; height: 50px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); color: #FFFFFF; padding: 0 48px 0 18px; font: 500 15px Inter, sans-serif">
+<svg style="position: absolute; right: 18px; top: 15px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B9B3E6" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="pf-h" style="font-size: 13px; font-weight: 600">Height</label>
+<div style="position: relative"><input id="pf-h" inputmode="decimal" placeholder="175" value="{{height}}" style="box-sizing: border-box; width: 100%; height: 50px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); color: #FFFFFF; padding: 0 48px 0 18px; font: 600 16px Inter, sans-serif"><span style="position: absolute; right: 18px; top: 15px; font-size: 14px; color: #B9B3E6">cm</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="pf-w" style="font-size: 13px; font-weight: 600">Weight</label>
+<div style="position: relative"><input id="pf-w" inputmode="decimal" placeholder="72.4" value="{{weight}}" style="box-sizing: border-box; width: 100%; height: 50px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); color: #FFFFFF; padding: 0 48px 0 18px; font: 600 16px Inter, sans-serif"><span style="position: absolute; right: 18px; top: 15px; font-size: 14px; color: #B9B3E6">kg</span></div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 600">How active are you on a normal week?</span>
+<div role="radiogroup" aria-label="Activity level" style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{levels}}" as="l" hint-placeholder-count="5">
+<button role="radio" aria-checked="{{l.on}}" onClick="{{l.pick}}" style="min-height: 56px; padding: 10px 16px; border-radius: 20px; background: {{l.bg}}; border: {{l.bd}}; box-shadow: inset 0 1px 0 rgba(255,255,255,0.2); color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; font: inherit">
+<span><span style="display: block; font-size: 15px; font-weight: 600">{{l.name}}</span><span style="display: block; margin-top: 2px; font-size: 12px; color: #B9B3E6">{{l.desc}}</span></span>
+<span style="width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; border: 2px solid {{l.ring}}; background: {{l.dot}}"></span>
+</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 600">Your goal</span>
+<div class="seg" role="radiogroup" aria-label="Goal" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22)">
+<div class="seg-ind" aria-hidden="true" style="width: calc((100% - 8px - 8px) / 3); transform: translateX(calc({{goalIdx}} * (100% + 4px))); box-sizing: border-box; background: rgba(212,173,252,0.3); border: 1px solid rgba(212,173,252,0.55); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3)"></div>
+<sc-for list="{{goals}}" as="o" hint-placeholder-count="3">
+<button role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="height: 42px; border-radius: 999px; background: transparent; border: 1px solid transparent; color: {{o.fg}}; font: 600 14px Inter, sans-serif">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="border-radius: 24px; padding: 18px; background: radial-gradient(circle at 90% 0%, rgba(212,173,252,0.3) 0%, rgba(212,173,252,0) 50%), linear-gradient(140deg, #5C469C 0%, #1D267D 70%); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 17px">Your daily targets</h2><span style="font-size: 12px; color: #EDE0FF">Updates as you edit</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="background: rgba(12,19,79,0.45); border-radius: 16px; padding: 12px"><p style="margin: 0; font-size: 12px; color: #D7CFF5">Calories</p><p style="margin: 4px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">{{kcal}}</p></div>
+<div style="background: rgba(12,19,79,0.45); border-radius: 16px; padding: 12px"><p style="margin: 0; font-size: 12px; color: #D7CFF5">Protein</p><p style="margin: 4px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">{{protein}}</p></div>
+<div style="background: rgba(12,19,79,0.45); border-radius: 16px; padding: 12px"><p style="margin: 0; font-size: 12px; color: #D7CFF5">Water</p><p style="margin: 4px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">3 L</p></div>
+</div>
+<p style="margin: 0; font-size: 12px; line-height: 1.45; color: #EDE0FF">Estimated from your height, weight, age and activity. These are starting points, not medical advice.</p>
+</div>
+
+<a href="{{ctaHref}}" style="height: 58px; border-radius: 999px; background: linear-gradient(180deg, rgba(236,220,255,0.96) 0%, rgba(212,173,252,0.9) 100%); border: 1px solid rgba(255,255,255,0.55); box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 8px 24px rgba(212,173,252,0.28); color: #0C134F; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px; text-decoration: none">{{cta}}</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["create","edit"],"default":"create"},"$preview":{"width":390,"height":1280}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sex: 'Male', level: 2, goal: 'Maintain' }; }
+  renderVals() {
+    const edit = (this.props.mode ?? 'create') === 'edit';
+    const on = { bg: 'rgba(212,173,252,0.3)', bd: '1px solid rgba(212,173,252,0.55)', fg: '#FFFFFF' };
+    const off = { bg: 'transparent', bd: '1px solid transparent', fg: '#B9B3E6' };
+    const seg = (list, key) => list.map((label) => ({ label, on: String(this.state[key] === label), ...(this.state[key] === label ? on : off), pick: () => this.setState({ [key]: label }) }));
+    const L = [
+      ['Sedentary', 'Desk job, little exercise'],
+      ['Light', 'Training 1–3 days a week'],
+      ['Moderate', 'Training 3–5 days a week'],
+      ['Active', 'Hard training 6–7 days a week'],
+      ['Very active', 'Physical job plus daily training']
+    ];
+    const mult = [1.2, 1.375, 1.55, 1.725, 1.9][this.state.level];
+    const bmr = this.state.sex === 'Male' ? 10 * 72.4 + 6.25 * 175 - 5 * 27 + 5 : 10 * 72.4 + 6.25 * 175 - 5 * 27 - 161;
+    const adj = { Lose: -500, Maintain: 0, Gain: 250 }[this.state.goal];
+    const kcal = Math.round((bmr * mult + adj) / 10) * 10;
+    return {
+      isEdit: edit,
+      title: edit ? 'Edit profile' : 'Set up your profile',
+      subtitle: edit ? 'Changes update your daily targets.' : 'A minute now, and your targets are ready.',
+      cta: edit ? 'Save changes' : 'Create profile',
+      ctaHref: edit ? 'Profile.dc.html' : 'AthHome.dc.html',
+      name: edit ? '[NAME]' : '',
+      dob: edit ? '14 / 03 / 1999' : '',
+      height: edit ? '175' : '',
+      weight: edit ? '72.4' : '',
+      sexIdx: ['Male', 'Female'].indexOf(this.state.sex),
+      goalIdx: ['Lose', 'Maintain', 'Gain'].indexOf(this.state.goal),
+      sexes: seg(['Male', 'Female'], 'sex'),
+      goals: seg(['Lose', 'Maintain', 'Gain'], 'goal'),
+      levels: L.map(([name, desc], i) => {
+        const sel = this.state.level === i;
+        return { name, desc, on: String(sel), bg: sel ? 'rgba(212,173,252,0.22)' : 'rgba(255,255,255,0.06)', bd: sel ? '1px solid rgba(212,173,252,0.6)' : '1px solid rgba(255,255,255,0.14)', ring: sel ? '#D4ADFC' : 'rgba(255,255,255,0.35)', dot: sel ? 'radial-gradient(circle, #D4ADFC 0 45%, transparent 50%)' : 'transparent', pick: () => this.setState({ level: i }) };
+      }),
+      kcal: kcal.toLocaleString('en-IN'),
+      protein: Math.round(72.4 * 1.8) + ' g'
+    };
+  }
+}
+</script>
+</body>
+</html>
