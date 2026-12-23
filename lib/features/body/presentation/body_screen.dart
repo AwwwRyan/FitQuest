@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/glass.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/widgets.dart';
@@ -32,11 +33,11 @@ class BodyScreen extends ConsumerWidget {
               const SegmentBar(total: 12, filled: 0, height: 14, gap: 3),
               const SizedBox(height: 16),
               Row(children: [
-                Expanded(child: OutlinedButton(onPressed: null, child: const Text('+250 ml'))),
+                const Expanded(child: GlassButton(label: '+250 ml', onPressed: null)),
                 const SizedBox(width: 10),
-                Expanded(child: OutlinedButton(onPressed: null, child: const Text('+500 ml'))),
+                const Expanded(child: GlassButton(label: '+500 ml', onPressed: null)),
                 const SizedBox(width: 10),
-                Expanded(child: OutlinedButton(onPressed: null, child: const Text('Custom'))),
+                const Expanded(child: GlassButton(label: 'Custom', onPressed: null)),
               ]),
             ],
           ),
@@ -54,7 +55,7 @@ class BodyScreen extends ConsumerWidget {
           body: 'Log your weight whenever you like. Your 6-week trend shows here.',
         ),
         const SizedBox(height: 20),
-        const FilledButton(onPressed: null, child: Text('Save check-in')),
+        const GlossyButton(label: 'Save check-in', onPressed: null),
       ]),
     );
   }

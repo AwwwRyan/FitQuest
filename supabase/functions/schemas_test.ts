@@ -16,15 +16,35 @@ Deno.test("meal: rejects negative, huge, missing or non-numeric values", () => {
   assertThrows(() => validateMeal({ items: [{ ...item, name: " " }] }));
   assertThrows(() => validateMeal({ nope: 1 }));
 });
-Deno.test("workout: strength needs reps and weight, cardio needs distance or time", () => {
+Deno.test("workout: every heard exercise is kept; unreadable numbers become null", () => {
   const ok = validateWorkout({ title: "Push", entries: [
     { kind: "strength", exercise: "bench press", reps: 5, weight_kg: 80 },
     { kind: "cardio", exercise: "run", distance_km: 5, duration_s: null },
   ] });
   assertEquals(ok.entries.length, 2);
-  assertThrows(() => validateWorkout({ entries: [{ kind: "strength", exercise: "squat", reps: 5 }] }));
-  assertThrows(() => validateWorkout({ entries: [{ kind: "cardio", exercise: "run" }] }));
-  assertThrows(() => validateWorkout({ entries: [{ kind: "yoga", exercise: "x" }] }));
+  assertEquals(ok.entries[0].reps, 5);
+  // the user's failing case: no reps, unreadable reps, no weight, nothing at all
+  const gaps = validateWorkout({ entries: [
+    { kind: "strength", exercise: "calf raises", reps: null, weight_kg: 40 },
+    { kind: "strength", exercise: "deadlift", reps: "fire haps", weight_kg: 100 },
+    { kind: "strength", exercise: "lat pulldown", reps: 10 },
+    { kind: "strength", exercise: "leg raise" },
+    { kind: "cardio", exercise: "run" },
+    { kind: "yoga", exercise: "sun salutation", reps: 0 },
+  ] });
+  assertEquals(gaps.entries.length, 6);
+  // "sets" expands into one row per set, capped at 60 rows
+  const sets = validateWorkout({ entries: [{ kind: "strength", exercise: "calf raise", sets: 3, reps: null, weight_kg: 40 }] });
+  assertEquals(sets.entries.length, 3);
+  assertEquals(validateWorkout({ entries: Array(5).fill({ kind: "strength", exercise: "x", sets: 20 }) }).entries.length, 60);
+  assertEquals(gaps.entries[1].reps, null);
+  assertEquals(gaps.entries[2].weight_kg, null);
+  assertEquals(gaps.entries[4].distance_km, null);
+  assertEquals(gaps.entries[5].kind, "strength");
+  assertEquals(gaps.entries[5].reps, null);
+  // rows with no name are dropped, not fatal
+  assertEquals(validateWorkout({ entries: [{ kind: "strength", exercise: " " }, 7, null] }).entries.length, 0);
+  assertThrows(() => validateWorkout({ nope: 1 }));
 });
 Deno.test("parseJsonObject strips fences and chatter", () => {
   assertEquals(parseJsonObject('Sure!\n```json\n{"a":1}\n```'), { a: 1 });
@@ -88,7 +108,7 @@ Deno.test("askValidated: refundable only when no attempt got a reply; input reje
     let calls = 0;
     globalThis.fetch = (() => Promise.resolve(responses[calls++])) as typeof fetch;
     try {
-      await askValidated("m", "s", [{ type: "text", text: "x" }], 10, (r) => r);
+      await askValidated({ provider: "gemini", model: "m" }, "s", [{ type: "text", text: "x" }], 10, (r) => r);
       return { calls, error: null as unknown };
     } catch (e) {
       return { calls, error: e };
@@ -107,5 +127,66 @@ Deno.test("askValidated: refundable only when no attempt got a reply; input reje
     assertEquals(r.error instanceof RejectedError, true);
   } finally {
     globalThis.fetch = real;
+  }
+});
+
+Deno.test("route: text goes to OpenAI when its key is set, photos always to Gemini", async () => {
+  const { route, askOpenAI, ProviderError } = await import("./_shared/ai.ts");
+  Deno.env.delete("OPENAI_API_KEY");
+  assertEquals(route("workout", false).provider, "gemini");
+  Deno.env.set("OPENAI_API_KEY", "k");
+  Deno.env.set("OPENAI_BASE_URL", "https://example.test/v1/chat/completions");
+  const r = route("workout", false);
+  assertEquals([r.provider, r.model], ["openai", "gpt-oss-20b"]);
+  assertEquals(route("meal", true).provider, "gemini");
+  const real = globalThis.fetch;
+  let url = "", sent: Record<string, unknown> = {};
+  globalThis.fetch = ((u: string, init: RequestInit) => {
+    url = u;
+    sent = JSON.parse(init.body as string);
+    return Promise.resolve(new Response(JSON.stringify({ choices: [{ message: { content: "{}" } }] })));
+  }) as typeof fetch;
+  try {
+    assertEquals(await askOpenAI("gpt-oss-20b", "sys", [{ type: "text", text: "hi" }], 100), "{}");
+    assertEquals(url, "https://example.test/v1/chat/completions");
+    assertEquals(sent.reasoning_effort, "low");
+    globalThis.fetch = (() => Promise.resolve(new Response("bad", { status: 400 }))) as typeof fetch;
+    let err: unknown;
+    try { await askOpenAI("m", "s", [{ type: "text", text: "x" }], 10); } catch (e) { err = e; }
+    assertEquals(err instanceof ProviderError, true); // a config problem must refund the user's read
+  } finally {
+    globalThis.fetch = real;
+    Deno.env.delete("OPENAI_API_KEY");
+  }
+});
+
+Deno.test("fallback: OpenAI rate-limited or down goes to Gemini; both busy is a refundable RateLimitError", async () => {
+  Deno.env.set("OPENAI_API_KEY", "k");
+  Deno.env.set("OPENAI_BASE_URL", "https://o.test/v1");
+  Deno.env.set("GEMINI_API_KEY", "g");
+  const { askValidated, route, RateLimitError, ProviderError } = await import("./_shared/ai.ts");
+  const real = globalThis.fetch;
+  const gem = () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "{}" }] } }] }));
+  let calls: string[] = [];
+  const serve = (o: Response, g: Response) => {
+    calls = [];
+    globalThis.fetch = ((u: string) => {
+      const p = u.includes("o.test") ? "o" : "g";
+      calls.push(p);
+      return Promise.resolve(p === "o" ? o : g);
+    }) as typeof fetch;
+  };
+  try {
+    serve(new Response("x", { status: 429 }), gem());
+    const r = await askValidated(route("workout", false), "s", [{ type: "text", text: "x" }], 10, (v) => v);
+    assertEquals(r.used.provider, "gemini");
+    serve(new Response("x", { status: 429 }), new Response("x", { status: 429 }));
+    let err: unknown;
+    try { await askValidated(route("workout", false), "s", [{ type: "text", text: "x" }], 10, (v) => v); } catch (e) { err = e; }
+    assertEquals(err instanceof RateLimitError && err instanceof ProviderError, true);
+    assertEquals(calls, ["o", "g"]); // no instant retry into the same limit
+  } finally {
+    globalThis.fetch = real;
+    Deno.env.delete("OPENAI_API_KEY");
   }
 });

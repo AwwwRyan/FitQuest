@@ -16,3 +16,10 @@ Test files need UTF-8; if an editor script saves a file as cp1252 the analyzer r
 ## Phase 2
 - `npx deno test --allow-env supabase/functions`: reply validators (bounds, fences, bad kinds) and the Gemini request shape (mocked fetch).
 - RLS and storage policies: see KNOWN_ISSUES (not yet exercised against a database).
+
+## AI prompt test bench (D-083)
+Runs every workout and meal case against the real models, with the deployed prompts, routing and validators, without deploying anything.
+1. Create `supabase/evals/.env.local` (git-ignored) with `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_WORKOUT_MODEL`, `OPENAI_MEAL_MODEL`, `GEMINI_API_KEY` (one `NAME=value` per line).
+2. `node --experimental-strip-types supabase/evals/run.mts` (options: `--only workout|meal`, `--repeat 3`, `--grep w04`).
+3. Read the summary; full outputs are in `supabase/evals/results/` (git-ignored).
+Change a prompt only when the whole bench improves, then deploy once.

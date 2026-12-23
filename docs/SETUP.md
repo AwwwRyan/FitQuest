@@ -54,6 +54,7 @@ Done once, by you, so no token passes through chat. Run these in a terminal in t
 2. `npx supabase link --project-ref utvjanujhmmktjimvcno`. Enter the database password if asked (never paste it into chat).
 3. `npx supabase db push --remote` applies `supabase/migrations/*` to your hosted project. The newer CLI defaults to the local Docker stack, so without `--remote` it fails with "connection refused" on 127.0.0.1:54322. If any later command says it targets the local stack, add `--remote`.
 4. Create a free key at aistudio.google.com/apikey (no card), then `npx supabase secrets set GEMINI_API_KEY=<your key>` (optional: `MEAL_MODEL=...`, `WORKOUT_MODEL=...` if Google renames a model). Use a key from a project without billing so it stays free.
+5. Text requests on an OpenAI-compatible API (D-081): `npx supabase secrets set OPENAI_API_KEY=<key> OPENAI_BASE_URL=<base URL ending in /v1>` (optional `OPENAI_WORKOUT_MODEL`, `OPENAI_MEAL_MODEL`; default `gpt-oss-20b`), then `npx supabase functions deploy parse-workout analyze-meal`. Photos still use Gemini (step 4). Unset `OPENAI_API_KEY` to send everything to Gemini again.
 5. The free tier is the cost cap (requests fail instead of billing). In Supabase Authentication, turn on email confirmation or captcha before any public launch.
 6. `npx supabase functions deploy analyze-meal parse-workout delete-account`.
 7. Check: Dashboard -> Table Editor shows `meals`, `meal_items`, `workouts`, `workout_entries`, `ai_usage`; Storage shows a private `meal-photos` bucket; Edge Functions lists three functions.

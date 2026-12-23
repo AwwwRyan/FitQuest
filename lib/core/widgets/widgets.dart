@@ -57,12 +57,13 @@ class PhotoHeader extends StatelessWidget {
     required this.asset,
     required this.child,
     this.height = 280,
-    this.trailing,
+    this.leading,
   });
   final String asset;
   final Widget child;
   final double height;
-  final Widget? trailing;
+  /// Top-left action, e.g. the back button.
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -97,8 +98,8 @@ class PhotoHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (trailing != null)
-                  Align(alignment: Alignment.centerRight, child: trailing),
+                if (leading != null)
+                  Align(alignment: Alignment.centerLeft, child: leading),
                 const Spacer(),
                 child,
               ],

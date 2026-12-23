@@ -68,10 +68,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 body: 'Once you log some, your workouts per period show here.',
               ),
               const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(onPressed: null, child: Text('Summarise this ${_ranges[_range].toLowerCase()} with AI')),
-              ),
+              GlossyButton(label: 'Summarise this ${_ranges[_range].toLowerCase()} with AI', onPressed: null),
               const SizedBox(height: 16),
               const PhotoCard(asset: 'food_berries_wide', title: 'Food over time', subtitle: 'Calories and protein trends', height: 140),
               const SectionTitle('Personal records'),

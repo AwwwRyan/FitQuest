@@ -45,3 +45,7 @@ app.*.map.json
 /android/app/release
 test/_shots/
 
+
+# AI test bench: local keys and run outputs (D-083)
+supabase/evals/.env*
+supabase/evals/results/

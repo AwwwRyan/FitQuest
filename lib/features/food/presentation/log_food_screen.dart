@@ -4,8 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/dictation.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/voice_vocab.dart';
 import '../../../core/widgets/glass.dart';
+import '../../../core/widgets/glass_kit.dart';
+import '../../../core/widgets/loaders.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../auth/data/auth_repository.dart';
@@ -22,8 +26,16 @@ const _ideas = [
   ('Protein smoothie', 'food_smoothie', 'banana protein smoothie with milk'),
 ];
 
-
 enum _Stage { input, analyzing, review }
+
+// Rotate under the active step (D-079). About the food, never about eating less.
+const _mealPhrases = [
+  'Spotting what\'s on the plate…',
+  'Eyeballing the portions…',
+  'Checking for hidden oil…',
+  'Counting the protein…',
+  'Adding up the macros…',
+];
 
 String _n0(double v) => v.round().toString();
 String _g(double v) => v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
@@ -47,12 +59,16 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   List<String> _assumptions = [];
   AiMeal? _ai;
   String? _error;
-  bool _analyseFailed = false;
+  bool _analyseFailed = false, _listening = false, _leaving = false;
+  int _step = 0; // StepLoader: 0 send, 1 analyse, 2 all done
+  bool _sendPhoto = false;
 
   // Captured while mounted: dispose and late callbacks must not touch `ref`.
   late final FoodRepository _repo;
   late final String _uid;
   late final String _path;
+  late final Dictation _mic;
+  final _vocab = VoiceVocab(commonFoods, fuzzy: false); // food: best guess only (D-076)
 
   @override
   void initState() {
@@ -60,6 +76,60 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
     _repo = ref.read(foodRepositoryProvider);
     _uid = ref.read(authSessionProvider).value?.user.id ?? ''; // the router only reaches this screen signed in
     _path = '$_uid/$_mealId.jpg';
+    _mic = Dictation(
+      vocab: _vocab,
+      onText: (t) {
+        if (!mounted) return;
+        final v = t.length > 500 ? t.substring(0, 500) : t; // the note's limit
+        _note.value = TextEditingValue(
+          text: v,
+          selection: TextSelection.collapsed(offset: v.length),
+        );
+        setState(() {});
+      },
+      onActive: (on) {
+        if (mounted) setState(() => _listening = on);
+      },
+      onFail: (m) {
+        if (mounted) setState(() => _error = m);
+      },
+    );
+    _loadFoods();
+  }
+
+  // The user's own foods help the recogniser's best guess. A nicety: voice works without it.
+  Future<void> _loadFoods() async {
+    try {
+      final meals = await _repo.recent(_uid, limit: 30);
+      _vocab.add([for (final m in meals) for (final i in m.items) i.name]);
+    } catch (_) {}
+  }
+
+  bool get _dirty => _photo != null || _note.text.trim().isNotEmpty || _items.isNotEmpty;
+
+  Future<void> _toggleMic() async {
+    if (_mic.active) return _mic.stop();
+    setState(() => _error = null);
+    await _mic.start(_note.text);
+  }
+
+  Future<void> _leave() async {
+    if (_saving) return;
+    if (_dirty) {
+      final ok = await showGlassConfirm(
+        context,
+        title: 'Discard this meal?',
+        message: "What you've added so far won't be saved.",
+        confirmLabel: 'Discard',
+        cancelLabel: 'Keep logging',
+        icon: Icons.delete_outline,
+        danger: true,
+      );
+      if (!ok || !mounted) return;
+    }
+    _leaving = true;
+    await _mic.stop();
+    if (mounted) context.pop();
   }
 
   bool get _canAnalyse => _photoMode ? _photo != null : _note.text.trim().isNotEmpty;
@@ -68,6 +138,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   @override
   void dispose() {
     _discardPhoto();
+    _mic.dispose();
     _note.dispose();
     super.dispose();
   }
@@ -92,19 +163,25 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
         _analyseFailed = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _error = "We couldn't open the ${camera ? 'camera' : 'gallery'}. Check the app's permissions and try again.");
+      if (mounted) {
+        setState(() => _error = "We couldn't open the ${camera ? 'camera' : 'gallery'}. Check the app's permissions and try again.");
+      }
     }
   }
 
   Future<void> _analyse() async {
     if (_stage == _Stage.analyzing) return;
+    await _mic.stop();
+    if (!mounted) return;
+    final usePhoto = _photoMode && _photo != null;
     setState(() {
       _stage = _Stage.analyzing;
       _error = null;
+      _sendPhoto = usePhoto;
+      _step = usePhoto && !_uploaded ? 0 : 1; // a note or an already-uploaded photo has nothing to send first
     });
     final repo = _repo;
     try {
-      final usePhoto = _photoMode && _photo != null;
       if (!usePhoto) {
         _discardPhoto(); // switched to text after an upload: that photo is not part of this meal
       } else if (!_uploaded) {
@@ -113,7 +190,11 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
         _uploaded = true;
         if (!mounted) return _discardPhoto(); // left while uploading; dispose had nothing to clean
       }
+      if (mounted) setState(() => _step = 1);
       final ai = await repo.analyze(photoPath: usePhoto ? _path : null, note: _note.text);
+      if (!mounted) return;
+      setState(() => _step = 2);
+      await Future<void>.delayed(const Duration(milliseconds: 450)); // let the finished checklist register
       if (!mounted) return;
       setState(() {
         _ai = ai;
@@ -148,10 +229,8 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
     final start = index == null
         ? const FoodItem(name: '', grams: 100, kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, edited: true)
         : _items[index];
-    final r = await showModalBottomSheet<Object>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Q.card,
+    final r = await showGlassSheet<Object>(
+      context,
       builder: (_) => _ItemSheet(item: start, isNew: index == null),
     );
     if (!mounted) return;
@@ -172,19 +251,16 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
     _saving = true;
     _saved = true; // leaving mid-save must not delete the photo; reset below if it fails
     final container = ProviderScope.containerOf(context); // `ref` is unusable once the screen is gone
+    final messenger = ScaffoldMessenger.of(context);
     setState(() {});
     try {
-      final meal = Meal(
-        id: _mealId,
-        eatenAt: DateTime.now(),
-        items: _items,
-        note: _note.text,
-        photoPath: _uploaded ? _path : null,
-      );
+      final meal = Meal(id: _mealId, eatenAt: DateTime.now(), items: _items, note: _note.text, photoPath: _uploaded ? _path : null);
       await _repo.saveMeal(_uid, meal, _ai);
       container.invalidate(todayMealsProvider);
       container.invalidate(recentMealsProvider);
+      _leaving = true;
       if (mounted) context.pop();
+      showGlassToast(messenger, 'Meal saved');
     } catch (_) {
       _saved = false;
       if (!mounted) {
@@ -201,29 +277,76 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(backgroundColor: Q.bg, title: Text('Log food', style: text.titleLarge)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-        children: [
-          if (_stage != _Stage.review) ..._input(text),
-          if (_stage == _Stage.analyzing) ...[
-            const SizedBox(height: 32),
-            const Center(child: CircularProgressIndicator(semanticsLabel: 'Estimating your meal')),
-            const SizedBox(height: 12),
-            Center(child: Text('Estimating your meal…', style: text.bodyMedium?.copyWith(color: Q.textSecondary))),
-          ],
-          if (_stage == _Stage.review) ..._review(text),
-          if (_error != null) ...[
-            const SizedBox(height: 16),
-            Semantics(
-              liveRegion: true,
-              child: Text(_error!, style: text.bodyMedium?.copyWith(color: Q.error)),
+    return PopScope(
+      canPop: _leaving || (!_dirty && !_saving),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: Scaffold(
+        floatingActionButton: _stage == _Stage.input
+            ? GlassFab(
+                icon: Icons.mic_none,
+                activeIcon: Icons.stop_rounded,
+                tooltip: _listening ? 'Stop dictation' : 'Start dictation',
+                active: _listening,
+                onPressed: _toggleMic,
+              )
+            : null,
+        body: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.zero,
+          children: [
+            PhotoHeader(
+              asset: 'food_berries_wide',
+              height: 200,
+              leading: GlassIconButton(icon: Icons.arrow_back, tooltip: 'Back', onPressed: _leave),
+              child: Semantics(header: true, child: Text('Log food', style: text.headlineLarge)),
             ),
-            if (_stage == _Stage.input && _items.isEmpty && _analyseFailed)
-              TextButton(onPressed: _manual, child: const Text('Enter it by hand instead')),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 104 + MediaQuery.paddingOf(context).bottom),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_stage != _Stage.review) ..._input(text),
+                  if (_stage == _Stage.analyzing) ...[
+                    const SizedBox(height: 24),
+                    StepLoader(
+                      title: 'Analysing your meal',
+                      steps: [_sendPhoto ? 'Uploading your photo' : 'Sending your note', 'Estimating each item', 'Ready to review'],
+                      step: _step,
+                      phrases: _mealPhrases,
+                    ),
+                  ],
+                  if (_stage == _Stage.review) ..._review(text),
+                  if (_error != null) ...[
+                    const SizedBox(height: 16),
+                    Semantics(
+                      liveRegion: true,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.error_outline, color: Q.error, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(_error!, style: text.bodyMedium?.copyWith(color: Q.error)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_stage == _Stage.input && _items.isEmpty && _analyseFailed)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: GlassChip(label: 'Enter it by hand instead', icon: Icons.edit_outlined, onTap: _manual),
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -243,7 +366,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
       ),
       const SizedBox(height: 16),
       if (_photoMode) ...[
-        SurfaceCard(
+        GlassCard(
           padding: const EdgeInsets.all(20),
           child: Column(
             children: [
@@ -258,29 +381,67 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
                 Text('Add a photo of your meal', style: text.titleMedium),
               ],
               const SizedBox(height: 16),
-              Row(children: [
-                Expanded(child: OutlinedButton(onPressed: busy ? null : () => _pick(true), child: Text(_photo == null ? 'Camera' : 'Retake'))),
-                const SizedBox(width: 12),
-                Expanded(child: OutlinedButton(onPressed: busy ? null : () => _pick(false), child: const Text('Gallery'))),
-              ]),
+              Row(
+                children: [
+                  Expanded(
+                    child: GlassButton(
+                      icon: Icons.photo_camera_outlined,
+                      label: _photo == null ? 'Camera' : 'Retake',
+                      onPressed: busy ? null : () => _pick(true),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: GlassButton(icon: Icons.photo_library_outlined, label: 'Gallery', onPressed: busy ? null : () => _pick(false)),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
         const SizedBox(height: 16),
       ],
-      FocusPulse(child: TextField(
-        controller: _note,
-        enabled: !busy,
-        minLines: 2,
-        maxLines: 4,
-        maxLength: 500,
-        onChanged: (_) => setState(() {}),
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(
-          labelText: _photoMode ? 'Add a note (optional)' : 'What did you eat?',
-          hintText: 'Portion, oil, what you skipped: anything the camera can\'t see.',
+      AnimatedSize(
+        duration: reducedMotion(context) ? Duration.zero : const Duration(milliseconds: 220),
+        curve: motionCurve,
+        child: _listening
+            ? Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Semantics(
+                  liveRegion: true,
+                  child: GlassCard(
+                    highlight: true,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.graphic_eq, color: Q.lavender),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text("Listening. Pause whenever you like; tap stop when you're done.", style: text.bodyMedium)),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            : const SizedBox(width: double.infinity),
+      ),
+      FocusPulse(
+        child: TextField(
+          controller: _note,
+          enabled: !busy,
+          minLines: 2,
+          maxLines: 4,
+          maxLength: 500,
+          onChanged: (_) => setState(() {}),
+          keyboardType: TextInputType.multiline,
+          textInputAction: TextInputAction.done,
+          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            labelText: _photoMode ? 'Add a note (optional)' : 'What did you eat?',
+            hintText: 'Portion, oil, what you skipped: anything the camera can\'t see.',
+          ),
         ),
-      )),
+      ),
       if (_stage == _Stage.input) ...[
         const SizedBox(height: 16),
         GlossyButton(label: 'Analyse meal', onPressed: _canAnalyse ? _analyse : null),
@@ -311,31 +472,34 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   List<Widget> _review(TextTheme text) {
     final t = totalsOf(_items);
     return [
-      Row(children: [
-        Expanded(child: Text('AI estimate', style: text.titleMedium)),
-        Text('Tap a row to edit', style: text.bodySmall?.copyWith(color: Q.textSecondary)),
-      ]),
+      Row(
+        children: [
+          Expanded(child: Text('AI estimate', style: text.titleMedium)),
+          Text('Tap a row to edit', style: text.bodySmall?.copyWith(color: Q.textSecondary)),
+        ],
+      ),
       const SizedBox(height: 12),
       for (var i = 0; i < _items.length; i++)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: _ItemRow(item: _items[i], onTap: () => _edit(i)),
         ),
-      TextButton.icon(
-        onPressed: () => _edit(null),
-        icon: const Icon(Icons.add),
-        label: const Text('Add an item'),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: GlassChip(label: 'Add an item', icon: Icons.add, onTap: () => _edit(null)),
       ),
       const SizedBox(height: 8),
-      Row(children: [
-        MiniTile(icon: Icons.local_fire_department_outlined, label: 'kcal', value: _n0(t.kcal)),
-        const SizedBox(width: 8),
-        MiniTile(icon: Icons.fitness_center, label: 'protein', value: '${_n0(t.proteinG)} g'),
-        const SizedBox(width: 8),
-        MiniTile(icon: Icons.grain, label: 'carbs', value: '${_n0(t.carbsG)} g'),
-        const SizedBox(width: 8),
-        MiniTile(icon: Icons.opacity, label: 'fat', value: '${_n0(t.fatG)} g'),
-      ]),
+      Row(
+        children: [
+          MiniTile(icon: Icons.local_fire_department_outlined, label: 'kcal', value: _n0(t.kcal)),
+          const SizedBox(width: 8),
+          MiniTile(icon: Icons.fitness_center, label: 'protein', value: '${_n0(t.proteinG)} g'),
+          const SizedBox(width: 8),
+          MiniTile(icon: Icons.grain, label: 'carbs', value: '${_n0(t.carbsG)} g'),
+          const SizedBox(width: 8),
+          MiniTile(icon: Icons.opacity, label: 'fat', value: '${_n0(t.fatG)} g'),
+        ],
+      ),
       const SizedBox(height: 12),
       Text('Estimates only. Adjust if you know better.', style: text.bodySmall?.copyWith(color: Q.textSecondary)),
       for (final a in _assumptions) Text('• $a', style: text.bodySmall?.copyWith(color: Q.textSecondary)),
@@ -345,19 +509,28 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
           child: Text('Fix the items marked "Enter grams above 0" to save.', style: text.bodySmall?.copyWith(color: Q.error)),
         ),
       const SizedBox(height: 20),
-      Row(children: [
-        Expanded(child: GlassButton(label: 'Re-analyse', onPressed: () {
-          if (_saving) return;
-          setState(() {
-            _items = [];
-            _ai = null;
-            _assumptions = [];
-            _stage = _Stage.input;
-          });
-        })),
-        const SizedBox(width: 12),
-        Expanded(child: GlossyButton(label: 'Save meal', busy: _saving, onPressed: _itemsValid ? _save : null)),
-      ]),
+      Row(
+        children: [
+          Expanded(
+            child: GlassButton(
+              label: 'Re-analyse',
+              onPressed: () {
+                if (_saving) return;
+                setState(() {
+                  _items = [];
+                  _ai = null;
+                  _assumptions = [];
+                  _stage = _Stage.input;
+                });
+              },
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: GlossyButton(label: 'Save meal', busyLabel: 'Saving meal', busy: _saving, onPressed: _itemsValid ? _save : null),
+          ),
+        ],
+      ),
     ];
   }
 }
@@ -376,28 +549,33 @@ class _ItemRow extends StatelessWidget {
       label: '${item.name}, ${_n0(item.kcal)} kilocalories, ${_n0(item.proteinG)} grams protein. Tap to edit.',
       excludeSemantics: true,
       child: Material(
-        color: Q.card,
-        borderRadius: BorderRadius.circular(Q.radiusSmall),
+        type: MaterialType.transparency,
         child: InkWell(
-        borderRadius: BorderRadius.circular(Q.radiusSmall),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(item.name, style: text.titleSmall),
-                Text(
-                  bad ? 'Enter grams above 0' : '${_g(item.grams)} g${item.edited ? ' · edited' : ''}',
-                  style: text.bodySmall?.copyWith(color: bad ? Q.error : Q.textSecondary),
+          borderRadius: BorderRadius.circular(Q.radius),
+          onTap: onTap,
+          child: GlassCard(
+            highlight: bad,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.name, style: text.titleSmall),
+                      Text(
+                        bad ? 'Enter grams above 0' : '${_g(item.grams)} g${item.edited ? ' · edited' : ''}',
+                        style: text.bodySmall?.copyWith(color: bad ? Q.error : Q.textSecondary),
+                      ),
+                    ],
+                  ),
                 ),
-              ]),
+                Text('${_n0(item.kcal)} kcal · ${_n0(item.proteinG)} g P', style: text.bodyMedium),
+              ],
             ),
-            Text('${_n0(item.kcal)} kcal · ${_n0(item.proteinG)} g P', style: text.bodyMedium),
-          ]),
+          ),
         ),
-      )),
+      ),
     );
   }
 }
@@ -414,6 +592,7 @@ class _ItemSheet extends StatefulWidget {
 
 class _ItemSheetState extends State<_ItemSheet> {
   late FoodItem _it = widget.item;
+  bool _touched = false; // a new item shows no error before the first keystroke
   late final _name = TextEditingController(text: _it.name);
   late final _grams = TextEditingController(text: _g(_it.grams));
   late final _kcal = TextEditingController(text: _g(_it.kcal));
@@ -459,6 +638,7 @@ class _ItemSheetState extends State<_ItemSheet> {
     child: TextField(
       controller: c,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textInputAction: TextInputAction.done,
       onChanged: (_) => onChanged?.call(),
       decoration: InputDecoration(labelText: label, errorText: error),
     ),
@@ -468,46 +648,63 @@ class _ItemSheetState extends State<_ItemSheet> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
       child: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(widget.isNew ? 'Add an item' : 'Edit item', style: text.titleLarge),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _name,
-            maxLength: 80,
-            onChanged: (_) => setState(() {}),
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: 'Name', errorText: _name.text.trim().isEmpty ? 'Enter a name' : null),
-          ),
-          const SizedBox(height: 8),
-          Row(children: [
-            _field(_grams, 'Grams', onChanged: () => _onGrams(_grams.text), error: _gramsOk ? null : 'Enter grams above 0'),
-            const SizedBox(width: 12),
-            _field(_kcal, 'kcal', onChanged: _onNutrient),
-          ]),
-          const SizedBox(height: 12),
-          Row(children: [
-            _field(_p, 'Protein g', onChanged: _onNutrient),
-            const SizedBox(width: 8),
-            _field(_c, 'Carbs g', onChanged: _onNutrient),
-            const SizedBox(width: 8),
-            _field(_f, 'Fat g', onChanged: _onNutrient),
-          ]),
-          const SizedBox(height: 20),
-          Row(children: [
-            if (!widget.isNew) ...[
-              Expanded(child: GlassButton(label: 'Delete', danger: true, onPressed: () => Navigator.pop(context, 'delete'))),
-              const SizedBox(width: 12),
-            ],
-            Expanded(
-              child: GlossyButton(
-                label: 'Done',
-                onPressed: _ok ? () => Navigator.pop(context, _it.copyWith(name: _name.text.trim(), grams: _num(_grams.text))) : null,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.isNew ? 'Add an item' : 'Edit item', style: text.titleLarge),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _name,
+              maxLength: 80,
+              onChanged: (_) => setState(() => _touched = true),
+              autofocus: widget.isNew,
+              textInputAction: TextInputAction.done,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: 'Name',
+                errorText: (_touched || !widget.isNew) && _name.text.trim().isEmpty ? 'Enter a name' : null,
               ),
             ),
-          ]),
-        ]),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                _field(_grams, 'Grams', onChanged: () => _onGrams(_grams.text), error: _gramsOk ? null : 'Enter grams above 0'),
+                const SizedBox(width: 12),
+                _field(_kcal, 'kcal', onChanged: _onNutrient),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                _field(_p, 'Protein g', onChanged: _onNutrient),
+                const SizedBox(width: 8),
+                _field(_c, 'Carbs g', onChanged: _onNutrient),
+                const SizedBox(width: 8),
+                _field(_f, 'Fat g', onChanged: _onNutrient),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                if (!widget.isNew) ...[
+                  Expanded(
+                    child: GlassButton(label: 'Delete', danger: true, onPressed: () => Navigator.pop(context, 'delete')),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: GlossyButton(
+                    label: 'Done',
+                    onPressed: _ok ? () => Navigator.pop(context, _it.copyWith(name: _name.text.trim(), grams: _num(_grams.text))) : null,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

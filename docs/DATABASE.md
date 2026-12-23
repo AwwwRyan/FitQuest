@@ -48,3 +48,9 @@ Same RLS pattern. Child tables carry `user_id` and a composite foreign key `(par
 
 ### Storage: `meal-photos`
 Private, JPEG only, 5 MB. Policies on `storage.objects` allow select/insert/update/delete only where the first folder is `auth.uid()`. The Edge Function reads photos with the service role after checking the path is `{caller}/{uuid}.jpg`.
+
+## `20261224000000_workout_templates.sql` (Phase 4)
+`workout_templates`: `title` (1-60), `raw_text` (1-2000), `user_id` -> auth.users on delete cascade. RLS: select/insert/update/delete own rows only; anon has no access.
+
+## `20261224010000_plan_days.sql` (Phase 4b, D-070)
+`plan_days`: primary key `(user_id, weekday)`, `weekday` 1-7 (ISO, Mon=1), `title` 1-40 chars, `exercises text[]` with 1-15 names of 1-80 chars each (checked by the immutable helper `qf_names_ok(text[])`, which never returns null and trims before measuring; `search_path` fixed), `updated_at`. RLS own rows only (select/insert/update/delete), anon revoked. A rest day has no row. Choosing a built-in plan upserts its days, then deletes the other weekdays (D-072). Names are stored lowercase.

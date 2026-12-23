@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:questfit/features/food/data/food_repository.dart';
+import 'package:questfit/features/workout/data/workout_repository.dart';
 import 'fake_food.dart';
 import 'package:questfit/core/theme/theme.dart';
 import 'package:questfit/features/auth/data/auth_repository.dart';
@@ -22,7 +23,11 @@ import 'package:questfit/features/profile/presentation/profile_form_screen.dart'
 import 'package:questfit/features/progress/presentation/progress_screen.dart';
 import 'package:questfit/features/quests/presentation/quests_screen.dart';
 import 'package:questfit/features/workout/presentation/log_workout_screen.dart';
+import 'package:questfit/features/workout/presentation/plan_screen.dart';
+import 'package:questfit/features/workout/domain/exercises.dart';
 import 'package:questfit/core/shell/app_shell.dart';
+import 'package:questfit/core/widgets/glass.dart';
+import 'package:questfit/core/widgets/loaders.dart';
 import 'package:go_router/go_router.dart';
 
 final _p = Profile(
@@ -37,6 +42,7 @@ final _p = Profile(
 );
 
 Future<void> _loadFonts() async {
+  await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   for (final f in {'SpaceGrotesk': 'SpaceGrotesk.ttf', 'Inter': 'Inter.ttf'}.entries) {
     final l = FontLoader(f.key)..addFont(rootBundle.load('assets/fonts/${f.value}'));
     await l.load();
@@ -52,39 +58,67 @@ Future<void> _settleWithImages(WidgetTester t) async {
 void main() {
   final on = Platform.environment['SHOTS'] == '1';
   setUpAll(_loadFonts);
-  Future<void> shot(WidgetTester t, String name, Widget screen, {double scale = 1}) async {
+  Future<void> shot(
+    WidgetTester t,
+    String name,
+    Widget screen, {
+    double scale = 1,
+    List<PlanDay>? plan,
+    Future<void> Function()? act,
+  }) async {
     t.view.physicalSize = Size(1080 * scale, 2340 * scale);
     t.view.devicePixelRatio = 2.75 * scale;
     addTearDown(t.view.reset);
-    final c = ProviderContainer(overrides: [
-      authSessionProvider.overrideWith((ref) => Stream.value(null)),
-          foodRepositoryProvider.overrideWithValue(FakeFoodRepository()),
-      profileProvider.overrideWith((ref) async => _p),
-      latestWeightProvider.overrideWith((ref) async => 75.0),
-    ]);
+    final c = ProviderContainer(
+      overrides: [
+        authSessionProvider.overrideWith((ref) => Stream.value(null)),
+        foodRepositoryProvider.overrideWithValue(FakeFoodRepository()),
+        workoutRepositoryProvider.overrideWithValue(FakeWorkoutRepository()),
+        profileProvider.overrideWith((ref) async => _p),
+        latestWeightProvider.overrideWith((ref) async => 75.0),
+        if (plan != null) planDaysProvider.overrideWith((ref) async => plan),
+      ],
+    );
     addTearDown(c.dispose);
     await c.read(profileProvider.future);
     await c.read(latestWeightProvider.future);
-    await t.pumpWidget(UncontrolledProviderScope(
-      container: c,
-      child: MaterialApp(theme: buildTheme(), debugShowCheckedModeBanner: false, home: screen),
-    ));
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(theme: buildTheme(), debugShowCheckedModeBanner: false, home: screen),
+      ),
+    );
     await _settleWithImages(t);
+    if (act != null) {
+      await act();
+      await _settleWithImages(t);
+    }
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('_shots/$name.png'));
   }
 
   Widget shell(String path) {
-    final r = GoRouter(initialLocation: path, routes: [
-      StatefulShellRoute.indexedStack(
-        builder: (_, _, s) => AppShell(shell: s),
-        branches: [
-          StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/body', builder: (_, _) => const BodyScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/quests', builder: (_, _) => const QuestsScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (_, _) => const ProgressScreen())]),
-        ],
-      ),
-    ]);
+    final r = GoRouter(
+      initialLocation: path,
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, s) => AppShell(shell: s),
+          branches: [
+            StatefulShellBranch(
+              routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())],
+            ),
+            StatefulShellBranch(
+              routes: [GoRoute(path: '/body', builder: (_, _) => const BodyScreen())],
+            ),
+            StatefulShellBranch(
+              routes: [GoRoute(path: '/quests', builder: (_, _) => const QuestsScreen())],
+            ),
+            StatefulShellBranch(
+              routes: [GoRoute(path: '/progress', builder: (_, _) => const ProgressScreen())],
+            ),
+          ],
+        ),
+      ],
+    );
     return MaterialApp.router(theme: buildTheme(), routerConfig: r, debugShowCheckedModeBanner: false);
   }
 
@@ -97,17 +131,101 @@ void main() {
   for (final e in screens.entries) {
     testWidgets('shot ${e.key}', (t) => shot(t, e.key, e.value), skip: !on);
   }
+  // Weekly plan (D-070) and exercise icons (D-073), with the Push / Pull / Legs plan applied.
+  final ppl = builtInPlans.firstWhere((p) => p.name == 'Push / Pull / Legs').days;
+  // Loaders keep ticking, so this one pumps a fixed time instead of settling.
+  testWidgets('shot loaders', (t) async {
+    t.view.physicalSize = const Size(1080, 2340);
+    t.view.devicePixelRatio = 2.75;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(
+      theme: buildTheme(),
+      debugShowCheckedModeBanner: false,
+      home: const Scaffold(
+        body: Padding(
+          padding: EdgeInsets.fromLTRB(20, 60, 20, 0),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            StepLoader(
+              title: 'Analysing your meal',
+              steps: ['Uploading your photo', 'Estimating each item', 'Ready to review'],
+              step: 1,
+              phrases: ['Eyeballing the portions…'],
+            ),
+            SizedBox(height: 24),
+            GlossyButton(label: 'Save workout', busyLabel: 'Saving workout', busy: true, onPressed: null),
+            SizedBox(height: 24),
+            SkeletonList(label: 'Loading'),
+          ]),
+        ),
+      ),
+    ));
+    await t.pump(const Duration(milliseconds: 2900 + 450)); // sweep mid-pill
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('_shots/loaders.png'));
+  }, skip: !on);
+  testWidgets('shot plan_week', (t) => shot(t, 'plan_week', const PlanScreen(), plan: ppl), skip: !on);
+  testWidgets('shot plan_empty', (t) => shot(t, 'plan_empty', const PlanScreen(), plan: const []), skip: !on);
+  testWidgets(
+    'shot plan_day_sheet',
+    (t) => shot(
+      t,
+      'plan_day_sheet',
+      const PlanScreen(),
+      plan: ppl,
+      act: () async {
+        await t.ensureVisible(find.text('Legs').first);
+        await t.pumpAndSettle();
+        await t.tap(find.text('Legs').first);
+      },
+    ),
+    skip: !on,
+  );
+  testWidgets('shot log_no_plan', (t) => shot(t, 'log_no_plan', const LogWorkoutScreen(), plan: const []), skip: !on);
+  testWidgets('shot log_today', (t) => shot(t, 'log_today', const LogWorkoutScreen(), plan: ppl), skip: !on);
+  testWidgets(
+    'shot log_today_started',
+    (t) => shot(t, 'log_today_started', const LogWorkoutScreen(), plan: ppl, act: () async {
+      await t.tap(find.textContaining('Start '));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Add set').first); // shows Remove set (D-077)
+    }),
+    skip: !on,
+  );
+  testWidgets(
+    'shot picker_cardio',
+    (t) => shot(
+      t,
+      'picker_cardio',
+      const LogWorkoutScreen(),
+      plan: const [],
+      act: () async {
+        await t.tap(find.text('Add exercises'));
+        await _settleWithImages(t);
+        await t.ensureVisible(find.text('Cardio').last);
+        await t.pumpAndSettle();
+        await t.tap(find.text('Cardio').last);
+      },
+    ),
+    skip: !on,
+  );
+  testWidgets(
+    'shot picker_all',
+    (t) => shot(t, 'picker_all', const LogWorkoutScreen(), plan: const [], act: () => t.tap(find.text('Add exercises'))),
+    skip: !on,
+  );
   for (final tab in ['home', 'body', 'quests', 'progress']) {
     testWidgets('shot $tab', (t) async {
       t.view.physicalSize = const Size(1080, 2340);
       t.view.devicePixelRatio = 2.75;
       addTearDown(t.view.reset);
-      final c = ProviderContainer(overrides: [
-        authSessionProvider.overrideWith((ref) => Stream.value(null)),
+      final c = ProviderContainer(
+        overrides: [
+          authSessionProvider.overrideWith((ref) => Stream.value(null)),
           foodRepositoryProvider.overrideWithValue(FakeFoodRepository()),
-        profileProvider.overrideWith((ref) async => _p),
-        latestWeightProvider.overrideWith((ref) async => 75.0),
-      ]);
+          workoutRepositoryProvider.overrideWithValue(FakeWorkoutRepository()),
+          profileProvider.overrideWith((ref) async => _p),
+          latestWeightProvider.overrideWith((ref) async => 75.0),
+        ],
+      );
       addTearDown(c.dispose);
       await c.read(profileProvider.future);
       await c.read(latestWeightProvider.future);

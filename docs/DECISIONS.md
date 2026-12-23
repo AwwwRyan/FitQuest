@@ -115,7 +115,7 @@ Target is derived on read from profile + latest weight (not stored), refining D-
 Phase 2 owns migrations, but Phase 1 needs a saved profile and the latest weight (D-026, D-027). One migration with RLS now; Phase 2 reviews and extends it. Alternative: store locally until Phase 2 (rejected: throwaway code and a data move).
 
 ## D-039 Packages are added in the phase that uses them [CLAUDE-CODE]
-Phase 1: flutter_riverpod, riverpod_annotation, go_router, freezed_annotation, json_annotation, supabase_flutter, google_sign_in, intl, timezone, flutter_timezone (dev: build_runner, riverpod_generator, freezed, json_serializable). fl_chart, image_picker, flutter_image_compress, speech_to_text and `health` arrive later. All versions pinned exactly in pubspec.yaml.
+Phase 1: flutter_riverpod, riverpod_annotation, go_router, freezed_annotation, json_annotation, supabase_flutter, google_sign_in, intl, timezone, flutter_timezone (dev: build_runner, riverpod_generator, freezed, json_serializable). fl_chart, image_picker, flutter_image_compress, speech_to_text, flutter_svg (D-075) and `health` arrive later. All versions pinned exactly in pubspec.yaml.
 
 ## D-040 Fonts bundled as assets, not fetched at runtime [CLAUDE-CODE]
 Space Grotesk and Inter ship in the app (offline-safe, no network call from a health app, no extra dependency). Alternative: `google_fonts` package (rejected: runtime download, extra dependency). Both OFL licensed.
@@ -198,3 +198,115 @@ Second review round: refund only when no attempt got a model reply and every fai
 - [USER] Q-008: a photo uploaded for a review that is then discarded is deleted again (screen dispose, unless saved).
 - [USER] Q-009: editing grams rescales kcal/protein/carbs/fat/fibre proportionally from the current values. Zero or empty grams does not rescale: the old numbers stay, the field shows "Enter grams above 0", and Done/Save stay blocked. Once a nutrient is typed by hand, or for an item added by hand, grams no longer rescale it.
 - [CLAUDE-CODE] The meal id is a client UUID so the photo path `{uid}/{mealId}.jpg` is known before the meal exists. Photos are picked with `image_picker` (system camera, no CAMERA permission), resized to 1280 px and always re-encoded as JPEG q80 with `flutter_image_compress` (bucket and function accept JPEG only). Meal and items are two inserts; a failed items insert deletes the meal again (shortcut, see KNOWN_ISSUES). Day totals use the profile time zone (`dayRangeUtc`). Home "kcal left" never goes below 0.
+
+## D-066 Phase 4 workouts and personal records [USER] (Q-010) + [CLAUDE-CODE]
+- [USER] Lift PR = heaviest weight (> 0 kg, at least 1 rep). Exercise names match by lowercase + trim only (`exercise_key`); no alias list in v1.
+- [USER] Run PRs: longest run by distance, plus best 5K and best 10K. A run of at least 5 km (10 km) counts and its time is prorated to that distance at the same average pace.
+- [CLAUDE-CODE] A first-ever log of a lift or a run is a baseline, not a PR; a tie is not a PR; bodyweight sets (0 kg) never set a lift PR. PRs are detected on save by comparing with the bests stored before this workout (lifts: one query per exercise; runs: last 500 run entries). Detection never blocks saving.
+- [CLAUDE-CODE] Templates (D-013) are a title plus the text sent to `parse-workout`, in `workout_templates` (RLS own rows only); no new AI path. "Repeat last" copies the latest workout's rows into review with no AI call and no quota. Gym/Run chips only insert "Gym:" / "Run:" into the text box.
+- [CLAUDE-CODE] Voice uses on-device speech-to-text (`speech_to_text` 7.5.0, microphone permission requested on first tap); the words go into the same text box and then the same `parse-workout` path (D-013). Workout id is a client UUID; save is upsert + replace entries so a retry is safe, like meals (D-065).
+
+## D-067 Log workout matches Log food [USER]
+The user found Log workout structurally unlike Log food. The workout input is now the same pattern: a card with Speak / Templates, a text field, chips and a glossy primary button. The review uses the same rows, tiles (exercises, sets, volume) and Back / Save buttons. The hero photo stays at the top (user asked for it back, 2026-12-24). All multi-line and numeric fields (food and workout) show a Done key and dismiss on tap-outside or drag.
+
+## D-068 Glass controls app-wide [USER]
+The user wants every button to have the glass feel of the Home bottom bar; DESIGN_SPEC "Glass" already says all controls are glass, so this enforces the spec. Stock Material buttons/chips/FABs on screens are replaced by the glass kit. [USER, 2026-12-23] Glass also on surfaces where it fits: sheets, confirm dialogs and toasts are glass, list cards use glass without blur (blur in scrolling lists is too costly, DESIGN_SPEC). Gradient cards stay solid; the Google button stays white (brand rules). Alternative (log screens only) rejected by the user.
+
+## D-069 Log workout: pick exercises first, describe second [USER] + [CLAUDE-CODE]
+[USER] Default mode is picking from a built-in exercise list (no AI call, no quota); "Describe it" (text/voice -> parse-workout) is the second mode. [USER] Voice keeps listening across pauses until the user taps Stop. [CLAUDE-CODE] One session editor serves both modes (parsed rows are appended to it), replacing the separate review stage. The exercise library is a client-side constant (~35 common exercises by muscle group, plus custom names); a new exercise is prefilled from the user's last session of it. Dictation restarts the recogniser after the system's silence cut-off and appends, capped at 2 minutes.
+
+## D-070 Weekly plan [USER] + [CLAUDE-CODE]
+[USER] Built-in plans plus the user's own editable week; on a planned weekday Log workout shows that day's exercises ready to add. [CLAUDE-CODE] Built-in plans are client constants; choosing one replaces the user's `plan_days` rows. A plan day is a title and 1-15 exercise names (no target sets/reps in v1: sets come from last time). Weekday is ISO (Mon=1) in the profile time zone.
+
+## D-071 Log food gets the mic FAB and glass actions [USER]
+Same bottom-right mic button as Log workout, dictating into the meal note; Camera/Gallery and secondary actions become glass.
+
+## D-072 Phase 4b design review changes [CLAUDE-CODE]
+egm review of D-068..D-071 (2026-12-23), all applied:
+- `qf_names_ok` is written so it never returns null (a null check would pass): not null, 1-D, 1-15 items, no null items, each 1-80 chars after trim; fixed `search_path`.
+- "Last time" prefill reads the last 30 workouts once when the screen opens (no query per exercise); older history is not used.
+- Choosing a built-in plan upserts its days, then deletes the other weekdays, so a failure never leaves an empty week.
+- `plan_days` stores names only; the kind comes from the built-in library, a custom name in a plan is treated as strength. In a session, a custom exercise asks Strength or Cardio.
+- Rest day and "no plan" have their own Today card; adding a plan day, Repeat last or a parse skips exercises already in the session (append, never replace).
+- Leaving Log workout or Log food with unsaved input asks to discard.
+- Dictation restarts only on `done`/`notListening` or the silence errors (`error_no_match`, `error_speech_timeout`), at most once per 500 ms; any other error stops it with a message; it stops when the app is paused or hidden.
+- Steppers and the mic have spoken labels ("Increase reps, set 2", "Stop dictation"); reps stop at 1, kg at 0; invalid rows show an icon and text, not only colour.
+- Kept against the review: four built-in plans and the group chips (the user asked for ready plans and easy tapping); templates stay in Describe mode for odd sessions written as text.
+
+## D-073 Exercise icons by activity [USER] + [CLAUDE-CODE] (icon source superseded by D-075)
+- [USER] Exercises show an icon for what they are, not one dumbbell for all; each cardio activity gets its own icon, with a default.
+- [CLAUDE-CODE] `exerciseIcon(name, cardio:)` in `workout/presentation/exercise_icon.dart` matches words in the name, so custom exercises ("morning jog", "spin class") get a fitting icon too. Cardio: run, walk, cycling, rowing, swim, elliptical, hiking, stairs, skiing; default is a heart-rate icon. Strength: pull-up/dip (gymnast), core (seated pose), leg machines (leg-room seat), squat/lunge (standing figure); default dumbbell. Used in the picker, the custom-exercise chips, session cards, plan day sheet and Home Recent (first exercise).
+- Alternatives: a custom icon set per lift (needs drawn SVG assets or an icon package; asked before adding). Trade-off: Material Icons has no muscle-group icons, so most lifts keep the dumbbell.
+
+## D-074 Remove "Repeat last workout"; dictation keeps finished chunks [USER] + [CLAUDE-CODE]
+- [USER] The "Repeat last workout" chip is removed from Log workout (supersedes the "Repeat last" chip of D-013 and its mention in D-072). The weekly plan's Start button and the "Last time" prefill cover the same need.
+- [USER] Bug: speaking with pauses wiped the earlier words. [CLAUDE-CODE] Cause: Android's recognizer ends a chunk at a pause (an "intermediate" result) and then reports only the new words; the app treated every result as the whole text. `Transcript` now keeps each finished chunk, also starts a new chunk when a much shorter result arrives without a flag, and ignores a final result that repeats the whole session. Tests in `test/dictation_test.dart`.
+
+## D-075 Exercise icons from the UIX Icons pack [USER] + [CLAUDE-CODE]
+- [USER] The Material icons were "not right"; use a real exercise icon pack. Picked UIX Icons (MIT) from three free MIT packs compared side by side (UIX, Nodo, IconOven). Approved adding `flutter_svg` (2.6.0, flutter.dev publisher) to draw them.
+- [CLAUDE-CODE] 22 SVGs copied into `assets/icons/exercises/` with the pack's LICENSE, registered with `LicenseRegistry` in `main.dart`. `exerciseIcon()` now returns an asset key; `ExerciseIcon` draws it tinted (decorative, the name beside it is the label). `GlassChip` gained `leading` for non-font icons. Matching rules as D-073, specific words first: incline/decline → adjustable bench, bench, squat, lat pulldown, chin-up (pull-up, dip, hanging), leg curl, leg extension (also leg press), calf raise, overhead press (Arnold press), barbell lifts, cable, core; cardio run, walk, cycling, rowing, swimming laps, hiking, stairs (incline treadmill), jump rope. Defaults: dumbbell (strength), treadmill (cardio).
+- Alternatives: Nodo (more body poses: push-up, lunge, plank, but fewer machines), IconOven (best cardio, weakest strength); PNGs without a dependency (3 sizes each, not sharp). Trade-off: push-up, lunge, fly, curls, raises and elliptical have no UIX icon and use the defaults.
+
+
+## D-076 Voice keeps workout and food words [USER] + [CLAUDE-CODE]
+- [USER] Dictation mishears exercise names ("calf raises" → "car prices", "cuff raises"). Fix it for workout and food voice. The phone's recogniser can't be retrained, so three layers correct what it hears. Design reviewed (egm design reviewer) before code; its six findings are applied below.
+- [CLAUDE-CODE] `VoiceVocab` in `lib/core/voice_vocab.dart`, used by `Dictation` on every result. Vocabulary stays on the phone: workout = exercise library + exercise names from the last 30 workouts; food = a built-in list of about 120 common foods (several cuisines) + item names from the last 30 meals.
+- **1. Pick the best guess.** Android returns up to 10 guesses per result. Use the one naming the most known phrases (whole words, plural "s" ignored, hyphen = space), but only if its numbers and number words equal the top guess's, so reps, kg and grams never change. Ties keep the recogniser's order.
+- **2. Fix sound-alikes (workout only).** Runs of 3, 2, then 1 words are compared with known phrases, skipping words that already form a known phrase, digits and filler ("sets", "kg", "of"…). Replace only when the phrase has as many words, the sound key is equal (consonant classes; vowels, l, r, h, w, y dropped; at least 3 long) and the spelling is at least 50 % alike, or when the letters are identical apart from spaces ("dead lift" → deadlift). A spoken plural "s" is kept. Fixes "car prices"/"cuff raises" → calf raises, "lat pull down" → lat pulldown; leaves "leg raise", "dumbbell curl", "squad", "bench breast" and every library name alone (tests). Off for food: real words like "brown" or "solid" sound like foods.
+- **Raw vs shown.** `Transcript` keeps the recogniser's own words for its repeat checks and the corrected words for display, so a corrected chunk can't break the "whole session repeated" check (test).
+- **3. Tell the AI.** One rule in `WORKOUT_SYSTEM` and `MEAL_SYSTEM`, placed before the unchanged "data from the user" rule: names may be misheard; correct only names, never numbers; if unsure keep the words. The meal rule also states each correction in "assumptions". No vocabulary goes to the server. Deployed 2026-12-23 (parse-workout and analyze-meal v2).
+- Alternatives: biasing words in the recogniser (`EXTRA_BIASING_STRINGS`, Android 13+; needs forking the plugin, support varies); cloud speech with phrase hints (costs money, audio leaves the phone); training our own model (hundreds of MB). Trade-off: sound-alikes with an extra consonant ("bench breast", "squad") are left to the AI; a mishearing saved in history becomes part of the vocabulary.
+
+## D-077 Back button, Remove set [USER]
+- [USER] Log food, Log workout (and the plan screen opened from it) show a back arrow top-left instead of a close × top-right. `PhotoHeader.trailing` became `leading`.
+- [USER] A set can be deleted without opening the row sheet: **Remove set** (cardio: **Remove last**) next to **Add set** removes the exercise's last set; shown when the exercise has more than one set (the card's × removes the exercise). Tapping a number still opens the sheet that deletes any one set.
+
+## D-078 Leftover described text on Save [USER]
+- [USER] If the Describe box still holds text when Save workout is tapped, ask first: **Add it first** turns it into rows (the user checks them and saves again), **Save without it** clears the text and saves. Dismissing the dialog changes nothing. New `showGlassChoice` (true / false / null on dismiss); `showGlassConfirm` uses it.
+
+## D-079 Loaders: live checklist for AI work, shimmer skeletons for lists [USER] + [CLAUDE-CODE]
+- [USER] A custom loader with rotating fitness phrases that shows the progress of AI analysis when logging food or a workout; shimmer skeletons for lists. Picked draft D (live checklist) and E (skeletons) from five canvas drafts (A ring, B barbell, C heartbeat, D checklist, E skeletons).
+- [CLAUDE-CODE] `StepLoader` in `lib/core/widgets/loaders.dart`: glass card with title, %, a 4 dp lavender bar and one row per step (done = lavender check, active = spinner + a phrase that changes every 2 s, to do = outlined circle). Steps are real stages of the request. The bar eases toward the end of the active step's share (90 % of it, time constant 2.5 s) but only a real step change moves past it, so it never shows done early. When the result arrives all steps tick and the card stays 450 ms before the next screen.
+  - Log food: "Uploading your photo" (or "Sending your note"; skipped when the photo was already uploaded), "Estimating each item", "Ready to review". Phrases are about the food (portions, oil, protein, macros), never about eating less.
+  - Log workout: one request, so two honest steps: "Working out your sets", "Ready to check". It replaces the Fill-it-in button and caption while it runs.
+- `Skeleton` / `SkeletonRow` / `SkeletonList`: rows shaped like the real cards, white 14 % with a lavender sweep every 1.4 s. Used on Home's Recent list (it no longer flashes "Nothing logged yet" while loading), the weekly plan and the templates sheet. One screen-reader label per list.
+- Reduced motion: no bar easing, no spinner (a static dots icon), no phrase change, no shimmer. Screen readers get a live region "title, %, active step".
+- Alternatives: a fake timed progress bar (dishonest), the plain spinner (no sense of progress). Trade-off: within the AI step the % is an estimate of elapsed time, not real server progress (the Edge Function gives none).
+
+## D-080 Describe never throws away what the AI heard [USER] + [CLAUDE-CODE]
+- [USER] A dictated workout ("3 sets of calf raises at 40 kg deadlift fire haps at 100 lard pull down 3 by 10 then legrasis") failed with "We couldn't read that workout". Any exercise the AI hears must be loaded as rows for the user to correct; don't refuse.
+- [CLAUDE-CODE] Cause: `validateWorkout` threw on any one bad number (missing reps for calf raises, "fire haps" for the deadlift reps, no weight for lat pulldown), which rejected the whole reply and still cost an AI read. Now it is lenient: every entry with a name is kept; a number that is missing, out of range or not a number becomes null; an unknown kind counts as strength; cardio may have neither distance nor time; entries without a name are dropped. Only a reply that is not the expected JSON shape fails. The prompt now says to use null for a number that is not stated or can't be read, and never to guess (`WORKOUT_SYSTEM`, docs/API.md).
+- App: a blank strength number is taken from the last time the exercise was logged (as when picking it); otherwise the row shows "—" (screen reader: "Not set"), is marked invalid, and Save stays off until it is filled. The toast says how many rows to fill. AI exercise names map to the library name, so "calf raises" is the plan's "calf raise" (history, records and the plan card agree).
+- The workout model (`gemini-3.1-flash-lite`) already defaults to the lowest thinking level (Google's docs), so no thinking setting was added.
+- Alternatives: drop only the bad entries (loses exercises the user did), fill a default 8 reps (invents numbers). Needs a redeploy of `parse-workout`.
+
+## D-081 Text AI on an OpenAI-compatible API (gpt-oss-20b); photos stay on Gemini [USER] + [CLAUDE-CODE]
+- [USER] Use the user's OpenAI-compatible key, URL and model for meals and workouts, optimising for cost.
+- [CLAUDE-CODE] gpt-oss models read text only, so `route()` in `_shared/ai.ts` sends every workout and every meal without a photo to `askOpenAI` (chat completions, `reasoning_effort: "low"`, plain `fetch`, no new dependency) when `OPENAI_API_KEY` is set; meals with a photo, and everything when the key is absent, use Gemini as before (D-063). Default model for both tasks `gpt-oss-20b` (the cheaper one; turning a short note into JSON doesn't need 120b); `OPENAI_MEAL_MODEL` can move meals to `gpt-oss-120b` if estimates are poor. Any OpenAI error counts as the provider's (refund), since our text input is already capped and a 400 there means a config problem, not the user's fault. Prompts, validators and quotas are unchanged; the parser already tolerates prose around the JSON.
+- Alternatives: 120b for meals (better nutrition knowledge, about 2-3× the price), sending photos to a paid vision model (costs per photo; Gemini's free tier doesn't). Trade-off: workout notes and meal notes now go to the user's chosen host; the privacy policy must name it (Phase 8, with D-063's Google note).
+- Update after the phone test on gpt-oss-20b (D-081): it named "lard pull down" "lateral pull down" and read "3 by 10" as one set. `WORKOUT_SYSTEM` now lists the 38 library names to prefer (singular) and says "3 by 5" / "3 sets of 5" mean three sets; a Dart test fails if that list and `exerciseLibrary` drift apart. About 120 extra input tokens per read.
+- Second phone test: names now match, but gpt-oss-20b still wrote one row for "3 sets". The reply shape gained `"sets"`: the model writes one entry per group of identical sets and `validateWorkout` makes one row per set (1-20, at most 60 rows). Fewer output tokens, and no longer depends on a small model repeating rows.
+
+## D-082 Busy state on the primary button [USER] + [CLAUDE-CODE]
+- [USER] The plain spinner on buttons should be an aesthetic loader that fits the app; reuse the loaders or design one.
+- [CLAUDE-CODE] `ButtonBusy` (`loaders.dart`) replaces `GlossyButton`'s spinner: the button names what is happening (`busyLabel`: "Saving workout", "Saving meal", "Saving changes", "Creating profile"), three navy dots pulse in turn beside it, and the skeleton's light sweep (1.4 s) crosses the pill. A busy pill is not dimmed (working, not disabled), ignores taps, and is a live region announcing the busy label. Reduced motion: the label alone, still. The Google sign-in button keeps its own white style and spinner (brand rules, D-047).
+- Alternatives: a progress bar inside the pill (no real progress to show for a save), the StepLoader card (too big for a one-step save).
+
+## D-083 AI prompt test bench before any deploy [USER] + [CLAUDE-CODE]
+- [USER] Stop changing the prompt and redeploying after each single example; find everything first against many inputs, deploy once when satisfied. AI accuracy comes before Phases 5-8.
+- [CLAUDE-CODE] `supabase/evals/`: `cases.ts` holds 35 workout and 23 meal cases (typed, dictated and misheard, Hinglish, pounds, pyramids, drop sets, supersets, cardio, no numbers, junk, prompt injection; meal notes with plausible kcal/protein ranges; 7 photos from the app's own images). `run.mts` runs them with Node through the real `route` / `askValidated` / prompts / validators and scores: exercises found, set counts, numbers, extra exercises, errors, latency; meal items, kcal and protein in range. Keys sit in the git-ignored `supabase/evals/.env.local`, never in chat or the command line. `--repeat N` reruns to expose randomness, so a change must win across runs, not on one lucky answer.
+- Rule: a prompt change is kept only if the whole bench improves (no case that passed may start failing); then one deploy.
+- Baseline 2026-12-23 (gpt-oss-20b, Gemini photos): workouts 84% pass; meals unreadable because both free daily caps ran out mid-run. Patterns: plain numbers read as pounds and converted (5 cases); a plural or synonym not mapped to a library name, or swapped for a different exercise (3); the "0 calories" injection obeyed (1); 20b got egg nutrition about double (1). Prompt fix 1 (pending bench check): numbers are kg unless lb/pounds is said; plurals/variants map to the list name and nothing is swapped; meal notes asking for other numbers are ignored.
+- Text meals on gpt-oss-120b with fix 1, 3 rounds (2026-12-23): 43/48 pass (90%) vs 12/16 (75%) on 20b; items 100%, no errors; eggs now right (316 kcal); "0 calories" note ignored in all 3 rounds. The 5 misses are near the range edges (roti-dal-sabzi 860/910 vs max 850, yogurt 110 vs min 130, coffee 0.5 g protein, paneer meal 29 g vs min 30). Biryani varies 550-870 kcal between rounds. [USER] chose 120b for meals, 20b for workouts, Gemini for photos.
+
+## D-084 Shared provider rate limits: fallback and a clear "busy" message [USER] + [CLAUDE-CODE]
+- Finding (test bench, 2026-12-23): the user's gpt-oss-20b host allows 10 requests a minute on its free tier, and Gemini's free tier refused photos after a few. Limits belong to the API key, so all users share them.
+- [USER] Build a fallback and a clearer message now; paid tiers before launch.
+- [CLAUDE-CODE] `RateLimitError` (a `ProviderError`, so the read is refunded). `route()` gives text-on-OpenAI a Gemini fallback when `GEMINI_API_KEY` is set; `askValidated` moves to the fallback on any provider failure, never retries a rate-limited provider at once (that only spends the limit), and returns the route that answered, so `ai.provider` / `ai.model` are stored truthfully. Photos have no second vision provider. When every provider is rate-limited the function answers `503 busy` with "Lots of people are logging right now. Try again in a minute."
+- Before the public launch (Phase 8): pay-as-you-go tiers on both providers, with a monthly spending cap in each dashboard. Alternatives: a server-side queue (adds latency and infrastructure), per-user client throttling (does not help across users).
+
+## D-085 The + keeps the Workout / Food fan-out [USER]
+Confirmed by the user on 2026-12-23, closing the open point under D-049. DESIGN_SPEC's "+ opens Log workout" is superseded by D-049. Trade-off: one more tap to log a workout, in exchange for one entry point for both.
+
+## D-086 Avatar photo upload, optional, initial as fallback [USER]
+The user wants a profile photo they can upload; without one the avatar keeps showing the first initial. Not built yet: it needs a private Storage bucket with an owner-only policy, an egm review of that policy, image_picker reuse and a delete path (account deletion must remove it). Planned with Phase 5 (body/profile); listed in PLAN.md.

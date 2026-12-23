@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/glass_kit.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/logo.dart';
 import '../../../core/widgets/motion.dart';
@@ -30,11 +31,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 
   // Terms and the privacy policy are published in Phase 8 (privacy: questfit.aryansrivastava.dev/privacy).
-  void _notLive() => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      const SnackBar(content: Text("This page isn't available yet.")),
-    );
+  void _notLive() => showGlassToast(ScaffoldMessenger.of(context), "This page isn't available yet.", icon: Icons.info_outline);
 
   Future<void> _signIn() async {
     setState(() {

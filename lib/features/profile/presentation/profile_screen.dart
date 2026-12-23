@@ -5,8 +5,10 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/glass.dart';
+import '../../../core/widgets/glass_kit.dart';
 import '../../../core/widgets/motion.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../workout/data/workout_repository.dart';
 import '../data/profile_repository.dart';
 import '../domain/targets.dart';
 
@@ -22,11 +24,12 @@ const _goalName = {Goal.lose: 'Lose', Goal.maintain: 'Maintain', Goal.gain: 'Gai
 String _num(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
 class _Row {
-  const _Row(this.label, this.value, {this.highlight = false, this.edit = false});
+  const _Row(this.label, this.value, {this.highlight = false, this.edit = false, this.route});
   final String label;
   final String value;
   final bool highlight;
   final bool edit; // tapping opens the edit form
+  final String? route; // or another screen
 }
 
 /// Read-only summary of the profile, opened from the Home avatar (Profile.dc.html).
@@ -39,6 +42,7 @@ class ProfileScreen extends ConsumerWidget {
     final p = ref.watch(profileProvider).value;
     final weight = ref.watch(latestWeightProvider).value;
     final t = ref.watch(targetsProvider);
+    final planDays = ref.watch(planDaysProvider).value?.length ?? 0;
     if (p == null) return const Scaffold();
 
     final sections = <(String, List<_Row>)>[
@@ -61,6 +65,7 @@ class ProfileScreen extends ConsumerWidget {
           _Row('Water', t == null ? '—' : litres(t.waterMl)),
         ],
       ),
+      ('Training', [_Row('Weekly plan', planDays == 0 ? 'Not set' : '$planDays days a week', route: '/plan')]),
       ('App', [_Row('Time zone', p.timezone), const _Row('Units', 'kg · cm')]),
     ];
 
@@ -174,13 +179,20 @@ class ProfileScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(left: 4, bottom: 8),
                     child: Semantics(header: true, child: Text(title, style: text.titleMedium)),
                   ),
-                  Container(
+                  GlassCard(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(color: Q.card, borderRadius: BorderRadius.circular(22)),
                     child: Column(
                       children: [
                         for (var i = 0; i < rows.length; i++)
-                          _InfoRow(rows[i], last: i == rows.length - 1, onTap: rows[i].edit ? () => context.push('/profile/edit') : null),
+                          _InfoRow(
+                            rows[i],
+                            last: i == rows.length - 1,
+                            onTap: rows[i].route != null
+                                ? () => context.push(rows[i].route!)
+                                : rows[i].edit
+                                ? () => context.push('/profile/edit')
+                                : null,
+                          ),
                       ],
                     ),
                   ),
@@ -209,31 +221,22 @@ class ProfileScreen extends ConsumerWidget {
 }
 
 Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (_) => AlertDialog(
-      backgroundColor: Q.raised,
-      title: const Text('Delete your account?'),
-      content: const Text("This permanently removes your profile, logs and photos. It can't be undone."),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep my account')),
-        TextButton(
-          onPressed: () => Navigator.pop(context, true),
-          style: TextButton.styleFrom(foregroundColor: const Color(0xFFFFB3BE)),
-          child: const Text('Delete everything'),
-        ),
-      ],
-    ),
+  final ok = await showGlassConfirm(
+    context,
+    title: 'Delete your account?',
+    message: "This permanently removes your profile, logs and photos. It can't be undone.",
+    confirmLabel: 'Delete everything',
+    cancelLabel: 'Keep my account',
+    icon: Icons.warning_amber_rounded,
+    danger: true,
   );
-  if (ok != true || !context.mounted) return;
+  if (!ok || !context.mounted) return;
   try {
     await ref.read(authRepositoryProvider).deleteAccount();
     if (context.mounted) context.go('/sign-in');
   } catch (_) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("We couldn't delete your account. Check your connection and try again.")),
-      );
+      showGlassToast(ScaffoldMessenger.of(context), "We couldn't delete your account. Check your connection and try again.", icon: Icons.error_outline);
     }
   }
 }

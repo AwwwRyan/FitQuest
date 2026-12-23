@@ -376,6 +376,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
             const SizedBox(height: 22),
             GlossyButton(
               label: widget.editing ? 'Save changes' : 'Create profile',
+              busyLabel: widget.editing ? 'Saving changes' : 'Creating profile',
               busy: _saving,
               onPressed: _save,
             ),

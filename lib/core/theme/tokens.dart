@@ -14,6 +14,7 @@ abstract final class Q {
   // Not in the approved spec: a readable error colour (D-041).
   static const placeholder = Color(0xFF8F89C4);
   static const error = Color(0xFFFFB4AB);
+  static const danger = Color(0xFFFFB3BE); // destructive actions: text and outline (DESIGN_SPEC)
 
   static const radius = 20.0; // cards 16-24
   static const radiusSmall = 16.0;
@@ -24,9 +25,5 @@ abstract final class Q {
   static const buttonHeight = 56.0;
 
   /// Gradient cards: #5C469C -> #1D267D at ~135 degrees.
-  static const gradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [purple, raised],
-  );
+  static const gradient = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [purple, raised]);
 }

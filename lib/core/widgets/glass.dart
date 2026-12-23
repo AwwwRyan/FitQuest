@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
+import 'loaders.dart';
 import 'motion.dart';
 
 /// Pill slide used by every glass selector (DESIGN_SPEC "Motion").
@@ -68,7 +69,10 @@ class GlassSurface extends StatelessWidget {
         ClipRRect(
           borderRadius: borderRadius,
           child: Q.glassBlur
-              ? BackdropFilter(filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: surface)
+              ? BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                  child: surface,
+                )
               : surface,
         ),
       ],
@@ -82,10 +86,10 @@ class _OutsideOf extends CustomClipper<Path> {
 
   @override
   Path getClip(Size size) => Path.combine(
-        PathOperation.difference,
-        Path()..addRect(Rect.fromLTWH(-80, -80, size.width + 160, size.height + 160)),
-        Path()..addRRect(radius.toRRect(Offset.zero & size)),
-      );
+    PathOperation.difference,
+    Path()..addRect(Rect.fromLTWH(-80, -80, size.width + 160, size.height + 160)),
+    Path()..addRRect(radius.toRRect(Offset.zero & size)),
+  );
 
   @override
   bool shouldReclip(_OutsideOf old) => old.radius != radius;
@@ -199,25 +203,17 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          color: glossy ? null : Q.lavender.withValues(alpha: 0.3),
-          gradient: glossy
-              ? const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xF5ECDCFF), Color(0xE6D4ADFC)],
-                )
-              : null,
-          border: Border.all(
-            color: glossy ? Colors.white.withValues(alpha: 0.55) : Q.lavender.withValues(alpha: 0.55),
-          ),
-          boxShadow: glossy
-              ? [BoxShadow(color: Q.lavender.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8))]
-              : null,
-        ),
-        child: _Highlight(BorderRadius.circular(999), glossy ? 0.8 : 0.3),
-      );
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(999),
+      color: glossy ? null : Q.lavender.withValues(alpha: 0.3),
+      gradient: glossy
+          ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF5ECDCFF), Color(0xE6D4ADFC)])
+          : null,
+      border: Border.all(color: glossy ? Colors.white.withValues(alpha: 0.55) : Q.lavender.withValues(alpha: 0.55)),
+      boxShadow: glossy ? [BoxShadow(color: Q.lavender.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8))] : null,
+    ),
+    child: _Highlight(BorderRadius.circular(999), glossy ? 0.8 : 0.3),
+  );
 }
 
 class GlassNavItem {
@@ -263,11 +259,7 @@ class GlassNavBar extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                         color: Colors.white.withValues(alpha: 0.16),
                         boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF040828).withValues(alpha: 0.35),
-                            blurRadius: 14,
-                            offset: const Offset(0, 4),
-                          ),
+                          BoxShadow(color: const Color(0xFF040828).withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 4)),
                         ],
                       ),
                       child: _Highlight(BorderRadius.circular(999), 0.22),
@@ -297,11 +289,7 @@ class GlassNavBar extends StatelessWidget {
                                 scale: i == index ? 1.08 : 1,
                                 duration: _dur(context, pillDuration),
                                 curve: pillCurve,
-                                child: Icon(
-                                  items[i].icon,
-                                  size: 22,
-                                  color: i == index ? Colors.white : Q.textSecondary,
-                                ),
+                                child: Icon(items[i].icon, size: 22, color: i == index ? Colors.white : Q.textSecondary),
                               ),
                               const SizedBox(height: 3),
                               AnimatedDefaultTextStyle(
@@ -331,13 +319,7 @@ class GlassNavBar extends StatelessWidget {
 
 /// One option of a glass radio list: name and description, ring on the right.
 class GlassRadioTile extends StatelessWidget {
-  const GlassRadioTile({
-    super.key,
-    required this.title,
-    required this.description,
-    required this.selected,
-    required this.onTap,
-  });
+  const GlassRadioTile({super.key, required this.title, required this.description, required this.selected, required this.onTap});
   final String title;
   final String description;
   final bool selected;
@@ -364,9 +346,7 @@ class GlassRadioTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
               color: selected ? Q.lavender.withValues(alpha: 0.22) : Colors.white.withValues(alpha: 0.06),
-              border: Border.all(
-                color: selected ? Q.lavender.withValues(alpha: 0.6) : Colors.white.withValues(alpha: 0.14),
-              ),
+              border: Border.all(color: selected ? Q.lavender.withValues(alpha: 0.6) : Colors.white.withValues(alpha: 0.14)),
             ),
             child: Row(
               children: [
@@ -388,10 +368,7 @@ class GlassRadioTile extends StatelessWidget {
                   height: 22,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: selected ? Q.lavender : Colors.white.withValues(alpha: 0.35),
-                      width: 2,
-                    ),
+                    border: Border.all(color: selected ? Q.lavender : Colors.white.withValues(alpha: 0.35), width: 2),
                   ),
                   alignment: Alignment.center,
                   child: AnimatedScale(
@@ -401,7 +378,9 @@ class GlassRadioTile extends StatelessWidget {
                     child: const SizedBox(
                       width: 10,
                       height: 10,
-                      child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Q.lavender)),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: Q.lavender),
+                      ),
                     ),
                   ),
                 ),
@@ -415,6 +394,15 @@ class GlassRadioTile extends StatelessWidget {
 }
 
 /// Light along the top edge that follows the shape's curve and fades out within ~16 dp.
+/// Top-edge light used by glass shapes (exposed for the glass kit).
+class GlassHighlight extends StatelessWidget {
+  const GlassHighlight(this.radius, this.alpha, {super.key});
+  final BorderRadius radius;
+  final double alpha;
+  @override
+  Widget build(BuildContext context) => _Highlight(radius, alpha);
+}
+
 class _Highlight extends StatelessWidget {
   const _Highlight(this.radius, this.alpha);
   final BorderRadius radius;
@@ -422,8 +410,8 @@ class _Highlight extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-        child: CustomPaint(painter: _HighlightPainter(radius, alpha), child: const SizedBox.expand()),
-      );
+    child: CustomPaint(painter: _HighlightPainter(radius, alpha), child: const SizedBox.expand()),
+  );
 }
 
 class _HighlightPainter extends CustomPainter {
@@ -441,7 +429,10 @@ class _HighlightPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Colors.white.withValues(alpha: alpha), Colors.white.withValues(alpha: 0)],
+        colors: [
+          Colors.white.withValues(alpha: alpha),
+          Colors.white.withValues(alpha: 0),
+        ],
         stops: [0, (16 / size.height).clamp(0.05, 1).toDouble()],
       ).createShader(rect);
     canvas.drawRRect(radius.toRRect(rect).deflate(1), paint);
@@ -475,8 +466,10 @@ class Avatar extends StatelessWidget {
         child: Center(
           child: initial.isEmpty
               ? Icon(Icons.person_outline, size: size * 0.5, color: Q.lavender)
-              : Text(initial,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: size * 0.38, color: Q.lavender)),
+              : Text(
+                  initial,
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: size * 0.38, color: Q.lavender),
+                ),
         ),
       ),
     );
@@ -489,17 +482,22 @@ class Avatar extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: SizedBox(width: size < 48 ? 48 : size, height: size < 48 ? 48 : size, child: Center(child: disc)),
+          child: SizedBox(
+            width: size < 48 ? 48 : size,
+            height: size < 48 ? 48 : size,
+            child: Center(child: disc),
+          ),
         ),
       ),
     );
   }
 }
 
-/// Primary action: glossy lavender pill (DESIGN_SPEC). [busy] shows a spinner and ignores taps.
+/// Primary action: glossy lavender pill (DESIGN_SPEC). [busy] shows [busyLabel] with [ButtonBusy] and ignores taps.
 class GlossyButton extends StatelessWidget {
-  const GlossyButton({super.key, required this.label, required this.onPressed, this.busy = false});
+  const GlossyButton({super.key, required this.label, required this.onPressed, this.busy = false, this.busyLabel});
   final String label;
+  final String? busyLabel; // e.g. "Saving workout"; defaults to [label]
   final VoidCallback? onPressed;
   final bool busy;
 
@@ -509,7 +507,8 @@ class GlossyButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: label,
+      label: busy ? busyLabel ?? label : label,
+      liveRegion: busy,
       excludeSemantics: true,
       child: PressScale(
         child: GestureDetector(
@@ -517,6 +516,7 @@ class GlossyButton extends StatelessWidget {
           child: Container(
             height: 58,
             alignment: Alignment.center,
+            clipBehavior: Clip.antiAlias, // keeps the busy sweep inside the pill
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               gradient: const LinearGradient(
@@ -527,10 +527,23 @@ class GlossyButton extends StatelessWidget {
               border: Border.all(color: Colors.white.withValues(alpha: 0.55)),
               boxShadow: [BoxShadow(color: Q.lavender.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8))],
             ),
-            foregroundDecoration: enabled ? null : BoxDecoration(borderRadius: BorderRadius.circular(999), color: Q.bg.withValues(alpha: 0.35)),
+            foregroundDecoration: enabled || busy // busy is working, not disabled: no dimming
+                ? null
+                : BoxDecoration(borderRadius: BorderRadius.circular(999), color: Q.bg.withValues(alpha: 0.35)),
             child: busy
-                ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5, color: Q.bg))
-                : Text(label, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Q.bg, fontWeight: FontWeight.w700)),
+                ? ButtonBusy(
+                    label: busyLabel ?? label,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Q.bg, fontWeight: FontWeight.w700),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Q.bg, fontWeight: FontWeight.w700),
+                    ),
+                  ),
           ),
         ),
       ),
@@ -542,23 +555,32 @@ class GlossyButton extends StatelessWidget {
 class GlassButton extends StatelessWidget {
   const GlassButton({super.key, required this.label, required this.onPressed, this.danger = false, this.icon});
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed; // null = disabled (dimmed, no taps)
   final bool danger;
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? const Color(0xFFFFB3BE) : Q.text;
+    // Disabled dims the label only: an Opacity over the backdrop blur is not supported by Impeller.
+    final color = (danger ? Q.danger : Q.text).withValues(alpha: onPressed == null ? 0.4 : 1);
     final content = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (icon != null) ...[Icon(icon, size: 16, color: color), const SizedBox(width: 8)],
-        Text(label, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: color, fontSize: 15)),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(color: color, fontSize: 15),
+          ),
+        ),
       ],
     );
     final h = danger ? 48.0 : 54.0;
     return Semantics(
       button: true,
+      enabled: onPressed != null,
       label: label,
       excludeSemantics: true,
       child: PressScale(
@@ -571,11 +593,17 @@ class GlassButton extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: const Color(0xFFFF8A9A).withValues(alpha: 0.45)),
+                    border: Border.all(color: Q.danger.withValues(alpha: 0.45)),
                   ),
                   child: content,
                 )
-              : SizedBox(height: h, child: GlassSurface(child: Center(child: content))),
+              : SizedBox(
+                  height: h,
+                  child: GlassSurface(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Center(child: content),
+                  ),
+                ),
         ),
       ),
     );

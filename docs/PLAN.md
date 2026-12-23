@@ -53,7 +53,32 @@ Stop after each phase; next phase starts only when the user says so. At the end 
 - [x] Phone check by the user: photo upload then analyze, edit/rescale, save, Home totals, delete meal
 - [ ] egm review of the review flow, impeccable audit/critique, `/ponytail-debt`
 
-## Phases 4-8
+## Phase 4: workouts
+- [x] Q-010 answered (D-066); speech_to_text approved by CLAUDE.md stack and pinned
+- [x] Domain (validation, grouping, PR rules + tests), repository, templates migration, Log workout screen, Home Recent mix
+- [x] `dart analyze` clean; `flutter test` 55 passed
+- [x] User ran `supabase db push --remote` for the templates table
+- [x] Phone check (driven over adb by Claude, 2026-12-24): text parse, edit sheet, add row, save, PR message, templates, Repeat last, hand entry, keyboard Done, Home Recent. Voice (microphone) still to be tried by the user
+- [x] egm review (fixes applied), `/ponytail-debt`
+- [x] impeccable audit of the workout screen (folded into Phase 4b)
+
+## Phase 4b: logging redesign and glass everywhere (D-068..D-072)
+- [x] Spec in DESIGN.md, egm review, review changes applied (D-072)
+- [x] Glass kit: chip, icon button, mic FAB, glass card, sheet, confirm dialog, toast; every stock button/dialog/sheet/snackbar replaced
+- [x] Exercise library, built-in plans, `plan_days` migration, plan repository, "last time" prefill
+- [x] Log workout rewritten (Pick / Describe, Today card, steppers, picker sheet, save bar, mic FAB, discard confirm); `/plan` screen; Profile "Weekly plan" row
+- [x] Log food: hero, glass actions, mic FAB, glass sheet, discard confirm; Home rows glass
+- [x] Continuous dictation (shared `Dictation` helper)
+- [x] `dart analyze` clean; `flutter test` 67 passed (new: exercise search, prefill, plan checks, stepper a11y at 1.5x, plan screen a11y)
+- [x] User ran `npx supabase db push --remote` for `plan_days`
+- [x] Phone check by Claude over adb (2026-12-23): picker, steppers, edit sheet, discard, save + toast, weekly plan, Today card, Start day, Profile row, day editor, rest day. Voice still to be tried by the user
+- [x] impeccable audit + critique of Log workout, Weekly plan, Log food (14/20; one-glossy rule, danger token, toast type fixed; report in `.impeccable/audit/`); `/ponytail-debt` (KNOWN_ISSUES updated)
+
+## Pending before Phase 5 is closed
+- [ ] Avatar photo upload, optional, initial as fallback (D-086): private bucket + owner-only policy, egm review, removed on account deletion
+- [ ] Workout bench rerun on 20b with prompt fix 1, then one deploy by the user (functions + `OPENAI_MEAL_MODEL` = 120b) (D-083)
+
+## Phases 5-8
 Checklists written at the start of each phase, per the table above.
 
 ## Status notes

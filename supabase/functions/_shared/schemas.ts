@@ -53,30 +53,41 @@ export function validateMeal(raw: unknown): MealResult {
   return { items, assumptions };
 }
 
+// Lenient on purpose (D-080): every exercise the model heard becomes rows. A number it could not read
+// (missing, out of range, not a number) comes back null and the app flags that row for the user to fill.
+// Only a reply that is not the expected shape at all fails.
+const soft = (v: unknown, min: number, max: number) =>
+  typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? v : null;
+
 export function validateWorkout(raw: unknown): WorkoutResult {
   const o = obj(raw);
   if (!Array.isArray(o.entries) || o.entries.length > 60) throw new Error("bad entries");
-  const entries = o.entries.map((e): WorkoutEntry => {
-    const x = obj(e);
-    const exercise = text(x.exercise, 80);
-    if (x.kind === "strength") {
-      return {
-        kind: "strength", exercise, reps: Math.round(num(x.reps, 1, 1000)),
-        weight_kg: round1(num(x.weight_kg, 0, 1000)), distance_km: null, duration_s: null,
-      };
-    }
+  const entries: WorkoutEntry[] = [];
+  for (const e of o.entries) {
+    if (typeof e !== "object" || e === null) continue;
+    const x = e as Record<string, unknown>;
+    const exercise = typeof x.exercise === "string" ? x.exercise.trim().slice(0, 80) : "";
+    if (!exercise) continue;
+    if (entries.length >= 60) break;
     if (x.kind === "cardio") {
-      const distance = optNum(x.distance_km, 0, 1000);
-      const duration = optNum(x.duration_s, 1, 172800);
-      if (distance == null && duration == null) throw new Error("cardio needs distance or duration");
-      return {
+      const distance = soft(x.distance_km, 0.01, 1000), duration = soft(x.duration_s, 1, 172800);
+      entries.push({
         kind: "cardio", exercise, reps: null, weight_kg: null,
         distance_km: distance == null ? null : Math.round(distance * 100) / 100,
         duration_s: duration == null ? null : Math.round(duration),
-      };
+      });
+    } else {
+      const reps = soft(x.reps, 1, 1000), weight = soft(x.weight_kg, 0, 1000);
+      // The model writes "sets": 3 once; one row per set is made here (small models drop repeated rows).
+      const sets = Math.round(soft(x.sets, 1, 20) ?? 1);
+      for (let i = 0; i < sets && entries.length < 60; i++) {
+        entries.push({
+          kind: "strength", exercise, reps: reps == null ? null : Math.round(reps),
+          weight_kg: weight == null ? null : round1(weight), distance_km: null, duration_s: null,
+        });
+      }
     }
-    throw new Error("bad kind");
-  });
-  const title = o.title == null ? null : text(o.title, 80, false) || null;
+  }
+  const title = typeof o.title === "string" ? o.title.trim().slice(0, 80) || null : null;
   return { title, entries };
 }

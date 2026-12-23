@@ -1,5 +1,5 @@
 // POST { photo_path?: string, note?: string } -> { items, assumptions, ai: { provider, model, raw } }
-import { askValidated, MEAL_MODEL, ProviderError } from "../_shared/ai.ts";
+import { askValidated, ProviderError, RateLimitError, route } from "../_shared/ai.ts";
 import { admin, authenticate, fail, json, limitReached, readJson, refundQuota, takeQuota } from "../_shared/http.ts";
 import { MEAL_SYSTEM } from "../_shared/prompts.ts";
 import { validateMeal } from "../_shared/schemas.ts";
@@ -46,18 +46,21 @@ Deno.serve(async (req) => {
     return fail(500, "server_error", "Something went wrong. Please try again.");
   }
 
-  const model = MEAL_MODEL();
+  const to = route("meal", path !== "");
   try {
-    const { value, raw } = await askValidated(model, MEAL_SYSTEM, content, 4096, validateMeal);
+    const { value, raw, used } = await askValidated(to, MEAL_SYSTEM, content, 4096, validateMeal);
     if (value.items.length === 0) {
       // No refund: junk input must not be free to retry.
       return fail(422, "no_food", "We couldn't find any food. Try another photo or describe the meal.");
     }
-    return json({ ...value, ai: { provider: "gemini", model, raw } });
+    return json({ ...value, ai: { provider: used.provider, model: used.model, raw } });
   } catch (e) {
     console.error("analyze-meal failed", e instanceof Error ? e.message : e);
     // Only a provider or network failure is not the user's doing; bad output still costs a unit.
     if (e instanceof ProviderError) await refundQuota(db, user.id, "meal");
+    if (e instanceof RateLimitError) {
+      return fail(503, "busy", "Lots of people are logging right now. Try again in a minute.");
+    }
     return fail(502, "ai_failed", "We couldn't analyse that meal. Your photo is saved; try again or enter it by hand.");
   }
 });

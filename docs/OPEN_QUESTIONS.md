@@ -19,7 +19,7 @@ Business-logic questions only. Each is asked in the phase shown. Answers move in
 - Q-009 Gram-rescaling edge cases (zero grams, hand-edited fields, items added manually). **Answered: Flag the field, do not rescale (D-065)**
 
 ## Phase 4
-- Q-010 How should exercise names be normalised? PRs by heaviest weight or estimated 1RM?
+- Q-010 How should exercise names be normalised? PRs by heaviest weight or estimated 1RM? **Answered: lowercase+trim; heaviest weight; run PRs prorated by pace (D-066)**
 
 ## Phase 6
 - Q-011 What counts as a log day for the streak?
@@ -33,5 +33,5 @@ Business-logic questions only. Each is asked in the phase shown. Answers move in
 
 ## Phase 1b (profile screens)
 - ~~Water target~~ Answered: 35 ml per kg, nearest 250 ml (D-057).
-- **Does the + fan out (Workout and Food) or open Log workout directly?** DESIGN_SPEC says the latter; you chose the fan-out later (D-049). Kept the fan-out until you say otherwise.
-- **Avatar photo.** Where is it stored (Supabase Storage bucket, needs a Phase 2 policy) and is it required or optional?
+- ~~Does the + fan out or open Log workout?~~ Answered: keep the fan-out (D-085).
+- ~~Avatar photo~~ Answered: uploadable and optional, first initial as fallback (D-086).

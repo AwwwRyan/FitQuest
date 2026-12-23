@@ -37,3 +37,26 @@
 - Log food: photo (camera/gallery, JPEG) and/or note, upload, `analyze-meal`, editable review (edit sheet, add/delete items, totals), Re-analyse, Save meal, hand-entry fallback, friendly errors. Photo removed if the review is discarded (D-065).
 - Home: kcal left, progress bar and protein from today's meals; Recent meals with delete (also deletes the photo).
 - Added `image_picker 1.2.4`, `flutter_image_compress 2.5.1` (pinned). Tests: rescale, totals, uuid.
+
+### Phase 4b (logging redesign, built, awaiting phone check)
+- Log workout: pick exercises (default, no AI) or describe it; Today card from the weekly plan; session cards with reps/kg steppers and "Last time"; multi-select exercise picker with search, groups and custom exercises; pinned save bar; mic button bottom right with dictation that continues across pauses until Stop; discard confirm.
+- Weekly plan screen (`/plan`) with four built-in plans and an editable week; Profile links to it. Migration `20261224010000_plan_days.sql`.
+- Glass app-wide: new glass chips, icon buttons, FAB, cards, sheets, confirm dialogs and toasts replace every stock Material button, dialog, sheet and snackbar. Log food gets the hero header, glass actions and the mic button; Home rows are glass cards.
+- Fixes: a new food item no longer shows "Enter a name" before typing; a failed delete on Home shows a message; long button labels ellipsize at large text sizes.
+- Dictation no longer drops earlier words after a pause (D-074); "Repeat last workout" removed.
+- Voice keeps workout and food words (D-076): best of the recogniser's guesses, sound-alike exercise fixes ("car prices" → calf raises), and an AI rule for misheard names. Back arrow top-left on Log food / Log workout / plan; Remove set next to Add set (D-077).
+- Loaders (D-079): live checklist with progress and rotating phrases while the AI reads a meal or a workout; shimmer skeletons on Home Recent, the weekly plan and templates. Asking before saving with leftover described text (D-078).
+- Fixed: Log workout's Today card no longer appears late (Home loads the plan in the background; a placeholder of the same height if it isn't ready). Fixed: an AI-read plural ("calf raises") now maps to the library name, so the plan, last-time history and records treat it as one exercise.
+- Describe keeps every exercise the AI hears (D-080): numbers it can't read come back blank ("—", taken from last time when there is one) instead of failing the whole workout.
+- Text AI (workouts, meal notes) runs on an OpenAI-compatible API with gpt-oss-20b when its key is set; meal photos stay on Gemini (D-081).
+- Busy buttons say what they're doing ("Saving workout") with pulsing dots and a light sweep instead of a spinner (D-082). Workout reading: one entry per group of sets with a `sets` count, the app's exercise names in the prompt, and every mentioned exercise kept.
+- AI fallback: text falls back to Gemini when the OpenAI-compatible provider is rate-limited or down; a clear "busy" message when both are (D-084). Prompt test bench in `supabase/evals/` (D-083).
+- Exercise icons from the UIX Icons pack (MIT, SVG via `flutter_svg` 2.6.0, D-075), replacing the Material icons.
+- Exercise icons by activity (D-073); exercise search matches word starts ("run" no longer finds Crunch); applying a ready plan shows "Setting up …" while it saves. Phone check of the weekly plan: apply Push / Pull / Legs, Today card, Start Legs with last-session prefill, Profile row, edit Sunday, back to rest day.
+- Audit fixes: one glossy action per screen (Fill it in for me turns glass while the save bar shows); danger colour is now the `Q.danger` token; toast text uses the theme. New test: session steppers at 360 dp with a three-digit weight.
+
+### Phase 4 (workouts, built, awaiting phone check)
+- Log workout: type or speak, `parse-workout`, editable review grouped by exercise (edit, add, delete rows), Save workout, "New PR" message, templates (save/use/delete), Repeat last, Gym/Run chips, hand-entry fallback.
+- Home Recent now mixes meals and workouts (newest first, 5), each deletable.
+- Migration `20261224000000_workout_templates.sql`. Added `speech_to_text 7.5.0` and the RECORD_AUDIO permission. Tests: PR rules, validation, grouping (55 total).
+- Phase 4 follow-up: keyboard Done key on text and number fields; Log workout restyled to match Log food (hero photo kept); template-name dialog owns its controller (fixes the "dependencies.isEmpty" crash on Save as template); "Save as template" now works for hand-entered workouts (text is built from the rows) and is hidden until the rows are valid.

@@ -38,13 +38,35 @@
 - **Phase 2: `delete-account` has no re-authentication**: a valid session can delete the account. Confirm dialog only.
 - **Phase 2: RLS and storage policies are only partly exercised.** Both migrations applied cleanly on a fresh local database and the quota function worked on the hosted project. Not yet tried: cross-user denial (needs a second account), the photo path (upload then analyze; comes with the Phase 3 screens) and delete-account (use a throwaway account, never the main one). The user chose to test these in the app, not on a local Docker stack.
 - **Gemini free tier uses submitted content to improve Google's products (D-063).** Meal photos and notes, and workout text, go to Google. The Phase 8 privacy policy and data-safety form must say so; the paid tier turns this off.
+- **Text AI goes to the OpenAI-compatible host the user configured (D-081).** Workout text and meal notes are sent there. The Phase 8 privacy policy and data-safety form must name it and its data-use terms.
 - **The default meal model is a Gemini preview model** (`gemini-3-flash-preview`); preview models can be retired. Both defaults answered correctly on a real call (2026-12-23). If one stops working, set `MEAL_MODEL` / `WORKOUT_MODEL`.
 
 ## Phase 3 shortcuts
-- Meal + items are two inserts, not one transaction (a failed items insert deletes the meal). Move to an RPC if it ever matters.
+- Meal save is not one transaction (upsert meal + replace items, so a retry after a half-failed save is safe). Move to an RPC if it ever matters.
 - Home "kcal left" clamps at 0 and shows no "over target" state.
 - No widget test for the review flow with a fake repository yet; the flow was checked on the phone.
 - Recent meals shows the last 5 only; no history screen yet.
 - Review fixes applied (2026-12-23): save re-entry guard, photo kept when leaving mid-save, upsert-based retry, orphan photo cleanup when switching to text or leaving mid-upload.
 - Accepted, not fixed: a photo delete that fails (offline) or is cut short by a process kill leaves an orphan file; `eatenAt` is the save time in device time, not the profile zone; `todayMeals` does not roll over at midnight until something invalidates it; AI items with 0 grams never rescale; totals tiles may wrap at large font scale; no unsaved-edits prompt on back.
 - Security review follow-up (Phase 3): photo cleanup no longer uses `ref` after unmount (repo, uid and path captured in initState; `_remote` tracks the storage object separately from the analysed photo; a failed save after leaving deletes the photo). Still open: a server-side sweep of `meal-photos` objects with no meals row, and a widget test for the upload-then-leave cleanup.
+
+## Phase 4 shortcuts
+- PR detection reads the last 500 run entries and one query per lift; move to a SQL view if it gets slow.
+- Workout save is not one transaction (upsert + replace entries, retry-safe). Move to an RPC if a half-saved workout is ever seen.
+- Exercise names are lowercase+trim only: "bench" and "bench press" are separate lifts (user's choice, D-066).
+- Gym/Run chips only add a word; no per-type "repeat last gym day" yet.
+- Voice depends on the phone's speech service; there is no offline fallback beyond typing.
+- No widget test for the workout review flow yet.
+- Phase 4 review fixes applied: PR query ignores the workout's own rows on retry, run history ordered by distance, km/minutes shown to 2 decimals (no silent rewrite), PR compare uses stored precision, title capped at 80, mic stops before other actions, template delete guarded.
+- Accepted: run PRs match the exercise name "run" exactly ("running" is a separate lift); a cardio distance of 0 is rejected though the table allows it.
+
+## Phase 4b shortcuts
+- "Last time" uses the last 30 workouts; an exercise last done before that starts from the default set. Add a per-exercise query if users train an exercise less than once a month.
+- Home "kcal left" never shows a negative or "over" number (clamped at 0). Add a neutral over state only if asked for; it must not shame (product rules).
+- AI calls are Gemini only (D-063, `_shared/ai.ts`). Add an adapter there if the provider changes.
+- A custom exercise in a plan day is always strength (names only in `plan_days`).
+- Dictation restarts the phone's recogniser after each pause; some phones play the start beep each time. Capped at 2 minutes; the phone's speech service must be installed.
+- The exercise library is a fixed list in the app (38 exercises); no aliases ("bench" and "bench press" stay separate, D-066).
+- Plan days have no target sets/reps; sets come from the last session.
+- Changing a stepper re-renders the whole session list (fine for a normal workout; revisit if sessions get very long).
+- **AI rate limits are shared by all users (D-084).** Free tiers: about 10 requests a minute on the gpt-oss host, low limits on Gemini; a busy minute shows "Try again in a minute". The gpt-oss free tier also caps at **100 requests a day** for the whole app, and Gemini's free daily cap ran out in the first bench run (2026-12-23), so on free tiers the app would stop reading workouts and meals after about 100 logs a day across all users. Phase 8: move both keys to paid tiers and set spending caps.
