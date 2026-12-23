@@ -41,15 +41,27 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   bool _photoMode = true;
   _Stage _stage = _Stage.input;
   Uint8List? _photo;
-  bool _uploaded = false, _saved = false, _saving = false;
+  // _remote: an object exists in storage (until deleted). _uploaded: the current photo was uploaded and analysed.
+  bool _remote = false, _uploaded = false, _saved = false, _saving = false;
   List<FoodItem> _items = [];
   List<String> _assumptions = [];
   AiMeal? _ai;
   String? _error;
   bool _analyseFailed = false;
 
-  String get _uid => ref.read(authSessionProvider).value!.user.id;
-  String get _path => '$_uid/$_mealId.jpg';
+  // Captured while mounted: dispose and late callbacks must not touch `ref`.
+  late final FoodRepository _repo;
+  late final String _uid;
+  late final String _path;
+
+  @override
+  void initState() {
+    super.initState();
+    _repo = ref.read(foodRepositoryProvider);
+    _uid = ref.read(authSessionProvider).value!.user.id;
+    _path = '$_uid/$_mealId.jpg';
+  }
+
   bool get _canAnalyse => _photoMode ? _photo != null : _note.text.trim().isNotEmpty;
   bool get _itemsValid => _items.isNotEmpty && _items.every((i) => i.grams > 0 && i.name.trim().isNotEmpty);
 
@@ -62,9 +74,10 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
 
   /// Q-008: a photo that was uploaded but never saved is removed again.
   void _discardPhoto() {
-    if (_uploaded && !_saved) {
+    if (_remote && !_saved) {
+      _remote = false;
       _uploaded = false;
-      ref.read(foodRepositoryProvider).deletePhoto(_path).catchError((_) {});
+      _repo.deletePhoto(_path).catchError((_) {});
     }
   }
 
@@ -89,13 +102,14 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
       _stage = _Stage.analyzing;
       _error = null;
     });
-    final repo = ref.read(foodRepositoryProvider);
+    final repo = _repo;
     try {
       final usePhoto = _photoMode && _photo != null;
       if (!usePhoto) {
         _discardPhoto(); // switched to text after an upload: that photo is not part of this meal
       } else if (!_uploaded) {
         await repo.uploadPhoto(_path, _photo!);
+        _remote = true;
         _uploaded = true;
         if (!mounted) return _discardPhoto(); // left while uploading; dispose had nothing to clean
       }
@@ -157,6 +171,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
     if (_saving) return;
     _saving = true;
     _saved = true; // leaving mid-save must not delete the photo; reset below if it fails
+    final container = ProviderScope.containerOf(context); // `ref` is unusable once the screen is gone
     setState(() {});
     try {
       final meal = Meal(
@@ -166,13 +181,15 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
         note: _note.text,
         photoPath: _uploaded ? _path : null,
       );
-      await ref.read(foodRepositoryProvider).saveMeal(_uid, meal, _ai);
-      ref.invalidate(todayMealsProvider);
-      ref.invalidate(recentMealsProvider);
+      await _repo.saveMeal(_uid, meal, _ai);
+      container.invalidate(todayMealsProvider);
+      container.invalidate(recentMealsProvider);
       if (mounted) context.pop();
     } catch (_) {
-      if (mounted) {
-        _saved = false;
+      _saved = false;
+      if (!mounted) {
+        _discardPhoto(); // left during the save and it failed: don't keep the photo
+      } else {
         setState(() {
           _saving = false;
           _error = "We couldn't save this meal. Check your connection and try again.";
