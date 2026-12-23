@@ -192,3 +192,9 @@ The user does not want to buy API credits, and the Claude API has no free tier, 
 ## D-064 Quota hardening after the security review [CLAUDE-CODE]
 Quota day is the UTC date, not the editable profile time zone. A unit is refunded only when the AI provider or network fails, never for "no food", "no workout" or bad output, so junk requests cannot be retried for free. Supersedes the quota-day and refund wording in D-061/D-062.
 Second review round: refund only when no attempt got a model reply and every failure was a provider/network one (`ProviderError`); provider 4xx other than 429/401/403 is `RejectedError` (no retry, no refund); analyze-meal checks the JPEG signature before spending a unit.
+
+## D-065 Phase 3 food logging [USER] (Q-007, Q-008, Q-009) + [CLAUDE-CODE]
+- [USER] Q-007: deleting a meal also deletes its photo (row first, then the photo; a failed photo delete never hides the meal).
+- [USER] Q-008: a photo uploaded for a review that is then discarded is deleted again (screen dispose, unless saved).
+- [USER] Q-009: editing grams rescales kcal/protein/carbs/fat/fibre proportionally from the current values. Zero or empty grams does not rescale: the old numbers stay, the field shows "Enter grams above 0", and Done/Save stay blocked. Once a nutrient is typed by hand, or for an item added by hand, grams no longer rescale it.
+- [CLAUDE-CODE] The meal id is a client UUID so the photo path `{uid}/{mealId}.jpg` is known before the meal exists. Photos are picked with `image_picker` (system camera, no CAMERA permission), resized to 1280 px and always re-encoded as JPEG q80 with `flutter_image_compress` (bucket and function accept JPEG only). Meal and items are two inserts; a failed items insert deletes the meal again (shortcut, see KNOWN_ISSUES). Day totals use the profile time zone (`dayRangeUtc`). Home "kcal left" never goes below 0.

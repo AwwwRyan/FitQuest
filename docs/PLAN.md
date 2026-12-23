@@ -43,10 +43,17 @@ Stop after each phase; next phase starts only when the user says so. At the end 
 - [x] egm design review of schema, policies, functions (findings fixed; see KNOWN_ISSUES for what was accepted)
 - [x] User ran SETUP section 7 (link, db push, Gemini secret, deploy); all three functions ACTIVE
 - [x] Smoke test with a real key: parse-workout and analyze-meal (text) return valid data on a device
-- [ ] Checked in the app, not on local Docker (user's choice): photo upload then analyze (Phase 3 screen), cross-user denial with a second account, delete-account on a throwaway account
+- [x] Checked in the app (user, 2026-12-23): photo upload then analyze; UTC-quota migration pushed and functions redeployed. Cross-user denial and delete-account still to be confirmed by the user
 - [ ] `/ponytail-debt`
 
-## Phases 3-8
+## Phase 3: food logging + Home
+- [x] Q-007/008/009 answered (D-065); image_picker + flutter_image_compress approved and pinned
+- [x] Domain (rescale, totals), repository, providers, Log food screen, Home totals + Recent with delete
+- [x] `dart analyze` clean; `flutter test` 50 passed
+- [x] Phone check by the user: photo upload then analyze, edit/rescale, save, Home totals, delete meal
+- [ ] egm review of the review flow, impeccable audit/critique, `/ponytail-debt`
+
+## Phases 4-8
 Checklists written at the start of each phase, per the table above.
 
 ## Status notes

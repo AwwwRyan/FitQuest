@@ -32,3 +32,8 @@
 - Migration `20261223000000`: meals, meal_items, workouts, workout_entries, ai_usage + `take_ai_quota`, private `meal-photos` bucket with per-user policies (D-062).
 - Edge Functions `analyze-meal`, `parse-workout`, `delete-account`, shared auth, quota and Gemini client (D-060, D-061, D-063). API.md has the exact prompts.
 - Profile "Delete account and data" now confirms and calls `delete-account`.
+
+### Phase 3 (food logging + Home, built, awaiting phone check)
+- Log food: photo (camera/gallery, JPEG) and/or note, upload, `analyze-meal`, editable review (edit sheet, add/delete items, totals), Re-analyse, Save meal, hand-entry fallback, friendly errors. Photo removed if the review is discarded (D-065).
+- Home: kcal left, progress bar and protein from today's meals; Recent meals with delete (also deletes the photo).
+- Added `image_picker 1.2.4`, `flutter_image_compress 2.5.1` (pinned). Tests: rescale, totals, uuid.

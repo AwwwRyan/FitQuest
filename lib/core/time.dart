@@ -37,3 +37,12 @@ tz.Location _location(String zone) {
     return tz.UTC;
   }
 }
+
+/// The UTC instants that bound local calendar [date] in IANA zone [zone] (end is exclusive).
+(DateTime, DateTime) dayRangeUtc(String zone, DateTime date) {
+  _ensureTz();
+  final loc = _location(zone);
+  final start = tz.TZDateTime(loc, date.year, date.month, date.day);
+  final end = tz.TZDateTime(loc, date.year, date.month, date.day + 1);
+  return (start.toUtc(), end.toUtc());
+}

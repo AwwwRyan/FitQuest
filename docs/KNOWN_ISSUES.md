@@ -39,3 +39,11 @@
 - **Phase 2: RLS and storage policies are only partly exercised.** Both migrations applied cleanly on a fresh local database and the quota function worked on the hosted project. Not yet tried: cross-user denial (needs a second account), the photo path (upload then analyze; comes with the Phase 3 screens) and delete-account (use a throwaway account, never the main one). The user chose to test these in the app, not on a local Docker stack.
 - **Gemini free tier uses submitted content to improve Google's products (D-063).** Meal photos and notes, and workout text, go to Google. The Phase 8 privacy policy and data-safety form must say so; the paid tier turns this off.
 - **The default meal model is a Gemini preview model** (`gemini-3-flash-preview`); preview models can be retired. Both defaults answered correctly on a real call (2026-12-23). If one stops working, set `MEAL_MODEL` / `WORKOUT_MODEL`.
+
+## Phase 3 shortcuts
+- Meal + items are two inserts, not one transaction (a failed items insert deletes the meal). Move to an RPC if it ever matters.
+- Home "kcal left" clamps at 0 and shows no "over target" state.
+- No widget test for the review flow with a fake repository yet; the flow was checked on the phone.
+- Recent meals shows the last 5 only; no history screen yet.
+- Review fixes applied (2026-12-23): save re-entry guard, photo kept when leaving mid-save, upsert-based retry, orphan photo cleanup when switching to text or leaving mid-upload.
+- Accepted, not fixed: a photo delete that fails (offline) or is cut short by a process kill leaves an orphan file; `eatenAt` is the save time in device time, not the profile zone; `todayMeals` does not roll over at midnight until something invalidates it; AI items with 0 grams never rescale; totals tiles may wrap at large font scale; no unsaved-edits prompt on back.

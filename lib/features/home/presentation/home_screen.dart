@@ -6,6 +6,8 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/glass.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../food/data/food_repository.dart';
+import '../../food/domain/meal.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/domain/targets.dart';
 
@@ -17,7 +19,10 @@ class HomeScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final name = ref.watch(profileProvider).value?.displayName ?? '';
     final t = ref.watch(targetsProvider);
-    final kcal = t?.kcal ?? 0;
+    final eaten = totalsOf((ref.watch(todayMealsProvider).value ?? []).expand((m) => m.items));
+    final target = t?.kcal ?? 0;
+    final kcal = (target - eaten.kcal.round()).clamp(0, target); // shortcut: never shows a negative or "over" number; add a neutral over state if it's asked for
+    final recent = ref.watch(recentMealsProvider).value ?? [];
     final bottomInset = Q.navClearance + MediaQuery.paddingOf(context).bottom;
 
     return ListView(
@@ -84,8 +89,8 @@ class HomeScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              const QProgressBar(
-                value: 0,
+              QProgressBar(
+                value: target == 0 ? 0 : (eaten.kcal / target).clamp(0.0, 1.0),
                 semanticLabel: 'Calories eaten today',
               ),
               const SizedBox(height: 16),
@@ -97,7 +102,7 @@ class HomeScreen extends ConsumerWidget {
                       onGradient: true,
                       icon: Icons.egg_alt_outlined,
                       label: 'Protein',
-                      value: '0 g',
+                      value: '${eaten.proteinG.round()} g',
                       sub: 'of ${t?.proteinG ?? 0} g',
                     ),
                     const SizedBox(width: 10),
@@ -169,12 +174,64 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
         const SectionTitle('Recent'),
-        const EmptyNote(
-          icon: Icons.history,
-          title: 'Nothing logged yet',
-          body: 'Log a workout or a meal and it shows up here.',
-        ),
+        if (recent.isEmpty)
+          const EmptyNote(
+            icon: Icons.history,
+            title: 'Nothing logged yet',
+            body: 'Log a workout or a meal and it shows up here.',
+          )
+        else
+          for (final m in recent) _MealTile(meal: m),
       ]),
+    );
+  }
+}
+
+class _MealTile extends ConsumerWidget {
+  const _MealTile({required this.meal});
+  final Meal meal;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final t = meal.totals;
+    final names = meal.items.map((i) => i.name).join(', ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 64),
+        padding: const EdgeInsets.only(left: 16),
+        decoration: BoxDecoration(color: Q.card, borderRadius: BorderRadius.circular(Q.radiusSmall)),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(names, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleSmall),
+              Text('${t.kcal.round()} kcal · ${t.proteinG.round()} g protein', style: text.bodySmall?.copyWith(color: Q.textSecondary)),
+            ]),
+          ),
+          IconButton(
+            tooltip: 'Delete meal',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: const Text('Delete this meal?'),
+                  content: const Text('It is removed from your totals, along with its photo.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep meal')),
+                    TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete meal')),
+                  ],
+                ),
+              );
+              if (ok != true) return;
+              await ref.read(foodRepositoryProvider).deleteMeal(meal);
+              ref.invalidate(todayMealsProvider);
+              ref.invalidate(recentMealsProvider);
+            },
+          ),
+        ]),
+      ),
     );
   }
 }

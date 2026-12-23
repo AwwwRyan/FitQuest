@@ -14,9 +14,9 @@ Business-logic questions only. Each is asked in the phase shown. Answers move in
 - ~~Q-018 Provisional rule: if BMI is under 18.5, the "lose" goal is treated as "maintain" (no deficit). Keep, change the threshold, or drop it? Asked at the end of Phase 1.~~ **Answered -> D-045**
 
 ## Phase 3
-- Q-007 Delete the photo from storage when its meal is deleted?
-- Q-008 Delete the uploaded photo if the review is discarded?
-- Q-009 Gram-rescaling edge cases (zero grams, hand-edited fields, items added manually).
+- Q-007 Delete the photo from storage when its meal is deleted? **Answered: Yes (D-065)**
+- Q-008 Delete the uploaded photo if the review is discarded? **Answered: Yes (D-065)**
+- Q-009 Gram-rescaling edge cases (zero grams, hand-edited fields, items added manually). **Answered: Flag the field, do not rescale (D-065)**
 
 ## Phase 4
 - Q-010 How should exercise names be normalised? PRs by heaviest weight or estimated 1RM?
