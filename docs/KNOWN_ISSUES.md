@@ -32,3 +32,10 @@
 - **Time zone fix (D-059):** profiles saved as UTC stay UTC until the user saves Edit profile once.
 - **Phase 1b glass buttons**: primary is glossy and secondary/danger exist as widgets, but the Log food, Log workout and sign-in buttons still use the older Material buttons.
 - **Profile header photo** is `hero_overhead_press.jpg` chosen by eye (the mockup's image is not in the repo); no blur applied.
+- **Phase 2: no global AI cost cap in the database.** Per-user limits only (D-019). Mitigation is the free tier itself (requests fail instead of billing) and, before launch, email confirmation or captcha on sign-up (SETUP section 7).
+- **Phase 2: quota day follows the profile time zone**, which the user can edit, so someone could gain a day or so of extra quota by switching zones. Accepted for now; a UTC day would close it.
+- **Phase 2: deleting a meal does not delete its photo** (Q-007), and there is no per-user cap on stored photos beyond the 5 MB per file.
+- **Phase 2: `delete-account` has no re-authentication**: a valid session can delete the account. Confirm dialog only.
+- **Phase 2: RLS and storage policies are only partly exercised.** Both migrations applied cleanly on a fresh local database and the quota function worked on the hosted project. Not yet tried: cross-user denial (needs a second account), the photo path (upload then analyze; comes with the Phase 3 screens) and delete-account (use a throwaway account, never the main one). The user chose to test these in the app, not on a local Docker stack.
+- **Gemini free tier uses submitted content to improve Google's products (D-063).** Meal photos and notes, and workout text, go to Google. The Phase 8 privacy policy and data-safety form must say so; the paid tier turns this off.
+- **The default meal model is a Gemini preview model** (`gemini-3-flash-preview`); preview models can be retired. Both defaults answered correctly on a real call (2026-12-23). If one stops working, set `MEAL_MODEL` / `WORKOUT_MODEL`.

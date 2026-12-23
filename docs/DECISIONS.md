@@ -176,3 +176,15 @@ Brief: DESIGN_SPEC, Profile.dc.html, ProfileEdit.dc.html. `/profile` is now the 
 
 ## D-059 Time zone: read legacy Android names [CLAUDE-CODE]
 Android 16 reports "Asia/Calcutta". `timezone`'s `latest_10y` data has no link names, so the lookup failed and profiles were saved as "UTC", which would have shifted day boundaries, streaks and the Monday quest reset. Now `latest_all` is used. Profiles already saved as UTC are corrected the next time the user opens Edit profile and saves (the form re-reads the device zone).
+
+## D-060 Edge Functions authenticate the caller themselves [CLAUDE-CODE]
+`verify_jwt = false` for all three functions, because the platform check predates publishable keys; each function calls Auth `getUser(token)` first (`_shared/http.ts`), which verifies the session server-side. Any function that skips that call is a bug. No CORS (mobile client only). Functions use the service role for storage and the quota, with the user id taken only from the verified token and photo paths locked to `{uid}/`.
+
+## D-061 Quotas in Postgres; AI provider **Superseded by D-063** [USER] [CLAUDE-CODE]
+User chose Anthropic Claude (2026-12-23) and kept the D-019 limits. Models come from secrets: `MEAL_MODEL` (default claude-sonnet-5-5, vision) and `WORKOUT_MODEL` (default claude-haiku-5-5). Plain `fetch` to the Messages API, no SDK. Only the Anthropic adapter exists; Gemini and OpenAI adapters from D-018 wait until wanted (shortcut noted in `_shared/ai.ts`). Quota: `ai_usage` plus atomic `take_ai_quota` (service role only), day = user's local date. Alternatives: counting in the function with a read then write (race), a cron reset (needless).
+
+## D-062 Phase 2 schema scope [CLAUDE-CODE]
+Only food and workout tables, quota, storage and the delete function. Water, sleep, quests, badges, summaries and avatars come with the phases that use them. Workout sets are one row each so PRs are plain queries. `delete-account` moves from Phase 8 to Phase 2 so the Profile button works (D-058); the Play Store listing link stays in Phase 8.
+
+## D-063 AI provider is Google Gemini (free tier) [USER]
+The user does not want to buy API credits, and the Claude API has no free tier, so D-061's Anthropic choice is replaced (2026-12-23). Functions call Gemini's `generateContent` REST API with `GEMINI_API_KEY`, JSON output mode, a base64 JPEG as `inline_data`. Defaults: `MEAL_MODEL` = `gemini-3-flash-preview` (vision), `WORKOUT_MODEL` = `gemini-3.1-flash-lite`, both named in Google's docs as having a free tier; both are secrets, since preview and free-tier names change. Prompts, validators, quotas, storage and the migration are unchanged. Trade-off: on the free tier Google states content may be used to improve its products (meal photos and workout notes go to Google), so the privacy policy must say so and moving to the paid tier is the fix (Phase 8, legal check). Alternatives: Groq or OpenRouter free models (less predictable limits and vision quality), paying for Claude.

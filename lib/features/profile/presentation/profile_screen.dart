@@ -197,10 +197,7 @@ class ProfileScreen extends ConsumerWidget {
                 GlassButton(
                   label: 'Delete account and data',
                   danger: true,
-                  // Needs a service-role Edge Function (Phase 2); say so instead of doing nothing.
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Deleting your account isn't available yet. It arrives with the next backend update.")),
-                  ),
+                  onPressed: () => _confirmDelete(context, ref),
                 ),
               ],
             ),
@@ -208,6 +205,36 @@ class ProfileScreen extends ConsumerWidget {
         ]),
       ),
     );
+  }
+}
+
+Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (_) => AlertDialog(
+      backgroundColor: Q.raised,
+      title: const Text('Delete your account?'),
+      content: const Text("This permanently removes your profile, logs and photos. It can't be undone."),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep my account')),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          style: TextButton.styleFrom(foregroundColor: const Color(0xFFFFB3BE)),
+          child: const Text('Delete everything'),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  try {
+    await ref.read(authRepositoryProvider).deleteAccount();
+    if (context.mounted) context.go('/sign-in');
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("We couldn't delete your account. Check your connection and try again.")),
+      );
+    }
   }
 }
 

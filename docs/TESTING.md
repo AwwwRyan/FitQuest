@@ -12,3 +12,7 @@ Run before saying anything is done: `dart analyze` (must show no issues) and `fl
 Providers are overridden in widget tests (no network). Not covered yet and needing a real project/device: Google sign-in, Supabase reads and writes, RLS behaviour. These are checked by hand using SETUP.md step 5.
 
 Test files need UTF-8; if an editor script saves a file as cp1252 the analyzer reports the file as missing (this happened once, see CHANGELOG).
+
+## Phase 2
+- `npx deno test --allow-env supabase/functions`: reply validators (bounds, fences, bad kinds) and the Gemini request shape (mocked fetch).
+- RLS and storage policies: see KNOWN_ISSUES (not yet exercised against a database).

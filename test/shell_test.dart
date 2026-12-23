@@ -144,8 +144,11 @@ void main() {
     await t.drag(find.byType(ListView), const Offset(0, -200));
     await t.pumpAndSettle();
     await t.tap(find.text('Delete account and data'));
-    await t.pump();
-    expect(find.textContaining("isn't available yet"), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(find.text('Delete your account?'), findsOneWidget);
+    await t.tap(find.text('Keep my account'));
+    await t.pumpAndSettle();
+    expect(find.text('Delete your account?'), findsNothing);
   });
 
   testWidgets('profile screen meets tap-target and label guidelines', (t) async {

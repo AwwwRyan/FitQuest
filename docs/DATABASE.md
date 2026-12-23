@@ -32,3 +32,19 @@ Index `(user_id, measured_at desc, created_at desc)`. Latest weight = first row 
 
 ## Social-friendly
 Everything is keyed by `user_id` / `id = auth.uid()`, so friends, leaderboards and group quests can be added later with new link tables and extra read policies without changing these tables.
+
+## `20261223000000_phase2_food_workouts_ai.sql` (Phase 2)
+
+Same RLS pattern. Child tables carry `user_id` and a composite foreign key `(parent_id, user_id)` to the parent, so nobody can attach rows to another user's meal or workout. Water, sleep, quests, badges and summaries are added by the phase that builds them.
+
+### `meals` / `meal_items` (D-012)
+`meals`: `id`, `user_id`, `eaten_at`, `note` (500), `photo_path` (null or exactly `{user_id}/{id}.jpg`, enforced by a check), `ai_provider`, `ai_model`, `ai_raw jsonb`, `created_at`. `meal_items`: `meal_id`, `user_id`, `position`, `name`, `quantity_description`, `grams`, `kcal`, `protein_g`, `carbs_g`, `fat_g`, `fiber_g`, `confidence` (low/medium/high), `edited` (stops proportional rescaling). Numeric bounds are check constraints. Deleting a meal deletes its items; deleting its photo is Q-007. The app saves a meal from the function's reply, so `ai_*` columns are written by the client and describe the user's own data only.
+
+### `workouts` / `workout_entries` (D-013)
+`workouts`: `performed_at`, `title`, `raw_text` (2000), `ai_provider`, `ai_model`. `workout_entries`: one row per strength set or cardio effort: `kind`, `exercise`, generated `exercise_key = lower(btrim(exercise))` (PR grouping; final rule is Q-010), `reps`, `weight_kg`, `distance_km`, `duration_s`. A check enforces strength = reps and weight, cardio = distance or duration.
+
+### `ai_usage` and `take_ai_quota` (D-019, D-061)
+`ai_usage(user_id, day, kind, count)`, RLS on with no policies and all grants revoked from `anon` and `authenticated`. `take_ai_quota(user, kind, limit)` is `security definer`, executable only by `service_role`, increments atomically and returns false at the limit; `refund_ai_quota` gives one back. An unknown time zone in a profile falls back to UTC. The four user tables have explicit grants (none for `anon`), and `ai_raw`, `ai_provider` and `ai_model` have size checks. Storage insert/update also require the name to be `{uid}/{uuid}.jpg`. The day is the user's local date from `profiles.timezone` (D-006), so the limit resets at their midnight.
+
+### Storage: `meal-photos`
+Private, JPEG only, 5 MB. Policies on `storage.objects` allow select/insert/update/delete only where the first folder is `auth.uid()`. The Edge Function reads photos with the service role after checking the path is `{caller}/{uuid}.jpg`.

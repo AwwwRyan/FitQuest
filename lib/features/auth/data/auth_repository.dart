@@ -52,6 +52,14 @@ class AuthRepository {
     await _client.auth.signOut();
     if (_googleReady) await GoogleSignIn.instance.signOut();
   }
+
+  /// Server-side delete (Edge Function: photos, then the auth user; rows cascade). Throws on failure.
+  Future<void> deleteAccount() async {
+    await _client.functions.invoke('delete-account');
+    // The user no longer exists, so only clear the local session.
+    await _client.auth.signOut(scope: SignOutScope.local);
+    if (_googleReady) await GoogleSignIn.instance.signOut();
+  }
 }
 
 @Riverpod(keepAlive: true)

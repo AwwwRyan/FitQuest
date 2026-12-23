@@ -36,7 +36,17 @@ Stop after each phase; next phase starts only when the user says so. At the end 
 - [x] `/ponytail-debt` -> KNOWN_ISSUES.md
 - [x] Real-device run: Google sign-in, account creation, profile save and database rows confirmed by the user (2026-12-19)
 
-## Phases 2-8
+## Phase 2 - DB, RLS, storage, Edge Functions
+- [x] Provider, CLI route and limits decided (D-061)
+- [x] Migration, functions, prompts, validators; Deno tests and type-check pass
+- [x] Dart: delete-account wired to Profile
+- [x] egm design review of schema, policies, functions (findings fixed; see KNOWN_ISSUES for what was accepted)
+- [x] User ran SETUP section 7 (link, db push, Gemini secret, deploy); all three functions ACTIVE
+- [x] Smoke test with a real key: parse-workout and analyze-meal (text) return valid data on a device
+- [ ] Checked in the app, not on local Docker (user's choice): photo upload then analyze (Phase 3 screen), cross-user denial with a second account, delete-account on a throwaway account
+- [ ] `/ponytail-debt`
+
+## Phases 3-8
 Checklists written at the start of each phase, per the table above.
 
 ## Status notes

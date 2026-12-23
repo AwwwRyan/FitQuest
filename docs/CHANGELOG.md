@@ -27,3 +27,8 @@
 - Water target 35 ml per kg (D-057), shown on Home, Body, Profile and the form.
 - Fixed time zone saved as UTC on Android (D-059).
 - Tests: 46 passing (water rule, profile screen values, avatar opens Profile, profile screen tap-target and label guidelines). `dart analyze` clean. Checked on a real device.
+
+### Phase 2 (backend, in progress)
+- Migration `20261223000000`: meals, meal_items, workouts, workout_entries, ai_usage + `take_ai_quota`, private `meal-photos` bucket with per-user policies (D-062).
+- Edge Functions `analyze-meal`, `parse-workout`, `delete-account`, shared auth, quota and Gemini client (D-060, D-061, D-063). API.md has the exact prompts.
+- Profile "Delete account and data" now confirms and calls `delete-account`.

@@ -47,3 +47,14 @@ Sign in with Google -> fill the profile form -> Home shows your calorie target. 
 
 ## Later phases
 Edge Function secrets, AI provider keys, privacy policy hosting at `questfit.aryansrivastava.dev/privacy` (DNS record + Vercel or GitHub Pages), Play Console and data-safety steps are added here in the phase that needs them.
+
+## 7. Backend (Phase 2): CLI, database, functions
+Done once, by you, so no token passes through chat. Run these in a terminal in the repo (the CLI is run with `npx`, nothing is installed in the app):
+1. `npx supabase login` (opens a browser).
+2. `npx supabase link --project-ref utvjanujhmmktjimvcno`. Enter the database password if asked (never paste it into chat).
+3. `npx supabase db push --remote` applies `supabase/migrations/*` to your hosted project. The newer CLI defaults to the local Docker stack, so without `--remote` it fails with "connection refused" on 127.0.0.1:54322. If any later command says it targets the local stack, add `--remote`.
+4. Create a free key at aistudio.google.com/apikey (no card), then `npx supabase secrets set GEMINI_API_KEY=<your key>` (optional: `MEAL_MODEL=...`, `WORKOUT_MODEL=...` if Google renames a model). Use a key from a project without billing so it stays free.
+5. The free tier is the cost cap (requests fail instead of billing). In Supabase Authentication, turn on email confirmation or captcha before any public launch.
+6. `npx supabase functions deploy analyze-meal parse-workout delete-account`.
+7. Check: Dashboard -> Table Editor shows `meals`, `meal_items`, `workouts`, `workout_entries`, `ai_usage`; Storage shows a private `meal-photos` bucket; Edge Functions lists three functions.
+Tests: `npx deno test --allow-env supabase/functions` (checks the reply validators).

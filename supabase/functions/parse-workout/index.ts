@@ -1,0 +1,41 @@
+// POST { text: string } -> { title, entries, ai: { provider, model } }
+import { askValidated, WORKOUT_MODEL } from "../_shared/ai.ts";
+import { admin, authenticate, fail, json, limitReached, readJson, refundQuota, takeQuota } from "../_shared/http.ts";
+import { WORKOUT_SYSTEM } from "../_shared/prompts.ts";
+import { validateWorkout } from "../_shared/schemas.ts";
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return fail(405, "bad_request", "POST only.");
+  const db = admin();
+  const user = await authenticate(req, db);
+  if (user instanceof Response) return user;
+
+  const body = await readJson(req);
+  if (!body) return fail(400, "bad_request", "Send a small JSON body.");
+  const text = typeof body.text === "string" ? body.text.trim() : "";
+  if (!text) return fail(400, "bad_request", "Describe your workout first.");
+  if (text.length > 2000) return fail(400, "bad_request", "Keep it under 2000 characters.");
+
+  try {
+    if (!(await takeQuota(db, user.id, "workout"))) return limitReached("workout parsing");
+  } catch (e) {
+    console.error("quota failed", e instanceof Error ? e.message : e);
+    return fail(500, "server_error", "Something went wrong. Please try again.");
+  }
+
+  const model = WORKOUT_MODEL();
+  try {
+    const { value } = await askValidated(
+      model, WORKOUT_SYSTEM, [{ type: "text", text: `Workout description:\n${text}` }], 4096, validateWorkout,
+    );
+    if (value.entries.length === 0) {
+      await refundQuota(db, user.id, "workout");
+      return fail(422, "no_workout", "That doesn't look like a workout. Try listing exercises, sets and reps.");
+    }
+    return json({ ...value, ai: { provider: "gemini", model } });
+  } catch (e) {
+    console.error("parse-workout failed", e instanceof Error ? e.message : e);
+    await refundQuota(db, user.id, "workout");
+    return fail(502, "ai_failed", "We couldn't read that workout. Try again or add it by hand.");
+  }
+});
