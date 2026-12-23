@@ -191,3 +191,4 @@ The user does not want to buy API credits, and the Claude API has no free tier, 
 
 ## D-064 Quota hardening after the security review [CLAUDE-CODE]
 Quota day is the UTC date, not the editable profile time zone. A unit is refunded only when the AI provider or network fails, never for "no food", "no workout" or bad output, so junk requests cannot be retried for free. Supersedes the quota-day and refund wording in D-061/D-062.
+Second review round: refund only when no attempt got a model reply and every failure was a provider/network one (`ProviderError`); provider 4xx other than 429/401/403 is `RejectedError` (no retry, no refund); analyze-meal checks the JPEG signature before spending a unit.

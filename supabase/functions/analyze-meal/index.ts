@@ -30,7 +30,12 @@ Deno.serve(async (req) => {
     const { data, error } = await db.storage.from("meal-photos").download(path);
     if (error || !data) return fail(400, "bad_request", "That photo isn't available.");
     if (data.size > 5 * 1024 * 1024) return fail(400, "bad_request", "That photo is too large.");
-    content.push({ type: "image", data: encodeBase64(new Uint8Array(await data.arrayBuffer())) });
+    const bytes = new Uint8Array(await data.arrayBuffer());
+    // Storage only checks the declared type; make sure it really is a JPEG before spending a unit.
+    if (!(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)) {
+      return fail(400, "bad_request", "That photo isn't a JPEG.");
+    }
+    content.push({ type: "image", data: encodeBase64(bytes) });
   }
   content.push({ type: "text", text: note ? `Note from the user: ${note}` : "No note. Estimate from the photo." });
 
