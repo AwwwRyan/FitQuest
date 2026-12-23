@@ -58,7 +58,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
   void initState() {
     super.initState();
     _repo = ref.read(foodRepositoryProvider);
-    _uid = ref.read(authSessionProvider).value!.user.id;
+    _uid = ref.read(authSessionProvider).value?.user.id ?? ''; // the router only reaches this screen signed in
     _path = '$_uid/$_mealId.jpg';
   }
 

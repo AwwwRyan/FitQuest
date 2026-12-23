@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:questfit/features/food/data/food_repository.dart';
+import 'fake_food.dart';
 import 'package:questfit/core/theme/theme.dart';
 import 'package:questfit/features/auth/data/auth_repository.dart';
 import 'package:questfit/features/auth/presentation/sign_in_screen.dart';
@@ -56,6 +58,7 @@ void main() {
     addTearDown(t.view.reset);
     final c = ProviderContainer(overrides: [
       authSessionProvider.overrideWith((ref) => Stream.value(null)),
+          foodRepositoryProvider.overrideWithValue(FakeFoodRepository()),
       profileProvider.overrideWith((ref) async => _p),
       latestWeightProvider.overrideWith((ref) async => 75.0),
     ]);
@@ -101,6 +104,7 @@ void main() {
       addTearDown(t.view.reset);
       final c = ProviderContainer(overrides: [
         authSessionProvider.overrideWith((ref) => Stream.value(null)),
+          foodRepositoryProvider.overrideWithValue(FakeFoodRepository()),
         profileProvider.overrideWith((ref) async => _p),
         latestWeightProvider.overrideWith((ref) async => 75.0),
       ]);
