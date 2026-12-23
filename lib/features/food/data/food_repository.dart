@@ -1,11 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:image_picker/image_picker.dart';
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/photo.dart';
 import '../../../core/time.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../profile/data/profile_repository.dart';
@@ -127,26 +126,8 @@ Object? _rawJson(String raw) {
 /// Replaceable in tests.
 typedef PhotoPicker = Future<Uint8List?> Function({required bool camera});
 
-Future<Uint8List?> _pickAndCompress({required bool camera}) async {
-  final f = await ImagePicker().pickImage(
-    source: camera ? ImageSource.camera : ImageSource.gallery,
-    maxWidth: 1280,
-    maxHeight: 1280,
-    imageQuality: 80,
-  );
-  if (f == null) return null;
-  // image_picker keeps PNG as PNG; the bucket and function only take JPEG.
-  return FlutterImageCompress.compressWithFile(
-    f.path,
-    minWidth: 1280,
-    minHeight: 1280,
-    quality: 80,
-    format: CompressFormat.jpeg,
-  );
-}
-
 @Riverpod(keepAlive: true)
-PhotoPicker photoPicker(Ref ref) => _pickAndCompress;
+PhotoPicker photoPicker(Ref ref) => ({required bool camera}) => pickAndCompress(camera: camera);
 
 @Riverpod(keepAlive: true)
 FoodRepository foodRepository(Ref ref) => FoodRepository(ref.watch(supabaseProvider));

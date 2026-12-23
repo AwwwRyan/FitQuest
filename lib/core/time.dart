@@ -46,3 +46,23 @@ tz.Location _location(String zone) {
   final end = tz.TZDateTime(loc, date.year, date.month, date.day + 1);
   return (start.toUtc(), end.toUtc());
 }
+
+/// The instant of local wall-clock [hour]:[minute] on [date] in IANA zone [zone].
+DateTime instantIn(String zone, DateTime date, int hour, int minute) {
+  _ensureTz();
+  return tz.TZDateTime(_location(zone), date.year, date.month, date.day, hour, minute).toUtc();
+}
+
+/// The local calendar date (date-only) of [instant] in IANA zone [zone].
+DateTime localDateOf(String zone, DateTime instant) {
+  _ensureTz();
+  final t = tz.TZDateTime.from(instant, _location(zone));
+  return DateTime(t.year, t.month, t.day);
+}
+
+/// Local wall-clock (hour, minute) of [instant] in IANA zone [zone].
+(int, int) localClockOf(String zone, DateTime instant) {
+  _ensureTz();
+  final t = tz.TZDateTime.from(instant, _location(zone));
+  return (t.hour, t.minute);
+}

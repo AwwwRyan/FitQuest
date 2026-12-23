@@ -101,7 +101,7 @@ void main() {
 
     await t.tap(find.bySemanticsLabel('Body'));
     await t.pumpAndSettle();
-    expect(find.text('Save check-in'), findsOneWidget);
+    expect(find.text('Water, sleep and weight in one place'), findsOneWidget);
 
     await t.tap(find.bySemanticsLabel('Quick add'));
     await t.pumpAndSettle();

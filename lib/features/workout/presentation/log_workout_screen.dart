@@ -28,7 +28,8 @@ String _num(double v) => double.parse(v.toStringAsFixed(2)).toString().replaceAl
 /// Log a workout (D-069): pick exercises and adjust sets with steppers, or describe it in words
 /// (AI). Both build one session; saving is the same either way.
 class LogWorkoutScreen extends ConsumerStatefulWidget {
-  const LogWorkoutScreen({super.key});
+  const LogWorkoutScreen({super.key, this.prefill});
+  final WorkoutPrefill? prefill;
 
   @override
   ConsumerState<LogWorkoutScreen> createState() => _LogWorkoutScreenState();
@@ -37,7 +38,7 @@ class LogWorkoutScreen extends ConsumerStatefulWidget {
 class _LogWorkoutScreenState extends ConsumerState<LogWorkoutScreen> {
   final _text = TextEditingController();
   final _id = newUuid();
-  final DateTime _at = DateTime.now(); // fixed, so a retry keeps the same time
+  late final DateTime _at = widget.prefill?.performedAt ?? DateTime.now(); // fixed, so a retry keeps the same time
   // Captured while mounted: late callbacks must not touch `ref`.
   late final WorkoutRepository _repo;
   late final String _uid;
@@ -45,7 +46,7 @@ class _LogWorkoutScreenState extends ConsumerState<LogWorkoutScreen> {
   final _vocab = VoiceVocab([for (final e in exerciseLibrary) e.name], fuzzy: true, filler: workoutFiller);
 
   _Mode _mode = _Mode.pick;
-  List<WorkoutEntry> _entries = [];
+  late List<WorkoutEntry> _entries = [if (widget.prefill != null) widget.prefill!.entry];
   final List<String> _raw = []; // described text that was turned into rows
   String? _title, _provider, _model, _error;
   bool _parsing = false, _saving = false, _listening = false, _leaving = false;
@@ -291,6 +292,7 @@ class _LogWorkoutScreenState extends ConsumerState<LogWorkoutScreen> {
           title: _title == null || _title!.length <= 80 ? _title : _title!.substring(0, 80),
           rawText: raw.length > 2000 ? raw.substring(0, 2000) : raw,
           entries: _entries,
+          sourceId: widget.prefill?.sourceId,
         ),
         provider: _provider,
         model: _model,
@@ -694,7 +696,7 @@ class _SetRow extends StatelessWidget {
       _SetBadge(number, bad: !entry.valid),
       const SizedBox(width: 4),
       Expanded(
-        child: _Stepper(
+        child: GlassStepper(
           value: entry.reps == null ? '—' : '$reps', // blank: the AI couldn't read it (D-080)
           unit: 'reps',
           what: 'reps, set $number',
@@ -704,7 +706,7 @@ class _SetRow extends StatelessWidget {
         ),
       ),
       Expanded(
-        child: _Stepper(
+        child: GlassStepper(
           value: entry.weightKg == null ? '—' : kg == 0 ? 'BW' : _num(kg),
           unit: entry.weightKg != null && kg == 0 ? 'body' : 'kg',
           what: 'weight, set $number',
@@ -713,57 +715,6 @@ class _SetRow extends StatelessWidget {
           onTap: onEdit,
         ),
       ),
-    ]);
-  }
-}
-
-class _Stepper extends StatelessWidget {
-  const _Stepper({required this.value, required this.unit, required this.what, required this.onMinus, required this.onPlus, required this.onTap});
-  final String value, unit, what;
-  final VoidCallback? onMinus, onPlus;
-  final VoidCallback onTap;
-
-  Widget _btn(IconData icon, String tip, VoidCallback? f) => GlassIconButton(
-    icon: icon,
-    size: 36,
-    tooltip: tip,
-    onPressed: f == null
-        ? null
-        : () {
-            HapticFeedback.selectionClick();
-            f();
-          },
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Row(children: [
-      _btn(Icons.remove, 'Decrease $what', onMinus),
-      Expanded(
-        child: Semantics(
-          button: true,
-          liveRegion: true,
-          label: value == '—' ? 'Not set, $what. Tap to type.' : '$value $unit, $what. Tap to type.',
-          excludeSemantics: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                AnimatedSwitcher(
-                  duration: reducedMotion(context) ? Duration.zero : const Duration(milliseconds: 160),
-                  transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: 0.85, end: 1.0).animate(a), child: c)),
-                  child: Text(value, key: ValueKey(value), style: text.titleMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-                ),
-                Text(unit, style: text.labelSmall?.copyWith(color: Q.textSecondary)),
-              ]),
-            ),
-          ),
-        ),
-      ),
-      _btn(Icons.add, 'Increase $what', onPlus),
     ]);
   }
 }

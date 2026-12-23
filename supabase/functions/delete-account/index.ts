@@ -1,8 +1,10 @@
-// POST {} -> 204. Deletes the caller's photos, then their auth user (rows cascade).
+// POST {} -> 204. Deletes the caller's meal photos and avatar, then their auth user (rows cascade).
 import { admin, authenticate, fail } from "../_shared/http.ts";
 
-async function sweepPhotos(db: ReturnType<typeof admin>, uid: string) {
-  const bucket = db.storage.from("meal-photos");
+const BUCKETS = ["meal-photos", "avatars"];
+
+async function sweepBucket(db: ReturnType<typeof admin>, name: string, uid: string) {
+  const bucket = db.storage.from(name);
   for (let pass = 0; pass < 20; pass++) {
     const { data, error } = await bucket.list(uid, { limit: 1000 });
     if (error) throw error;
@@ -10,7 +12,11 @@ async function sweepPhotos(db: ReturnType<typeof admin>, uid: string) {
     const { error: rmError } = await bucket.remove(data.map((f) => `${uid}/${f.name}`));
     if (rmError) throw rmError;
   }
-  throw new Error("photos did not clear");
+  throw new Error(`${name} did not clear`);
+}
+
+async function sweepPhotos(db: ReturnType<typeof admin>, uid: string) {
+  for (const name of BUCKETS) await sweepBucket(db, name, uid);
 }
 
 Deno.serve(async (req) => {

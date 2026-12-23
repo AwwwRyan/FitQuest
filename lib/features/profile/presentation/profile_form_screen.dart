@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/widgets/glass_kit.dart';
+import '../../../core/photo.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/time.dart';
 import '../../../core/widgets/glass.dart';
@@ -234,7 +236,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Avatar(name: _name.text, size: 88),
+                _PhotoPicker(name: _name.text, enabled: widget.editing),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
@@ -471,5 +473,86 @@ class _TargetPreview extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The avatar in the edit form: tap to take or pick a photo, which uploads at once (not on
+/// Save); "Remove photo" when one exists. Off on the first-run form until the profile exists (D-086).
+class _PhotoPicker extends ConsumerStatefulWidget {
+  const _PhotoPicker({required this.name, required this.enabled});
+  final String name;
+  final bool enabled;
+
+  @override
+  ConsumerState<_PhotoPicker> createState() => _PhotoPickerState();
+}
+
+class _PhotoPickerState extends ConsumerState<_PhotoPicker> {
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function(String uid) work, String ok) async {
+    final uid = ref.read(authSessionProvider).value?.user.id;
+    if (uid == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await work(uid);
+      ref.invalidate(profileProvider);
+      showGlassToast(messenger, ok);
+    } catch (_) {
+      showGlassToast(messenger, "Couldn't update your photo. Try again.", icon: Icons.error_outline);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _pick() async {
+    final camera = await showGlassChoice(
+      context,
+      title: 'Profile photo',
+      message: 'Take a new photo or choose one from your gallery.',
+      confirmLabel: 'Camera',
+      cancelLabel: 'Gallery',
+      icon: Icons.photo_camera_outlined,
+    );
+    if (camera == null || !mounted) return;
+    final jpeg = await pickAndCompress(camera: camera, size: 512);
+    if (jpeg == null || !mounted) return;
+    await _run((uid) => ref.read(profileRepositoryProvider).uploadAvatar(uid, jpeg), 'Photo updated');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = ref.watch(avatarImageProvider).value;
+    final has = ref.watch(profileProvider).value?.avatarUpdatedAt != null;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Stack(alignment: Alignment.center, children: [
+        Avatar(
+          name: widget.name,
+          size: 88,
+          image: bytes == null ? null : MemoryImage(bytes),
+          onTap: widget.enabled && !_busy ? _pick : null,
+          semanticLabel: has ? 'Change profile photo' : 'Add a profile photo',
+        ),
+        if (_busy) const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.5, color: Q.lavender)),
+      ]),
+      if (widget.enabled && has && !_busy)
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: Q.textSecondary, minimumSize: const Size(48, 48)),
+          onPressed: () async {
+            final ok = await showGlassConfirm(
+              context,
+              title: 'Remove your photo?',
+              message: 'It is deleted from QuestFit. Your initial shows instead.',
+              confirmLabel: 'Remove photo',
+              cancelLabel: 'Keep photo',
+              icon: Icons.delete_outline,
+              danger: true,
+            );
+            if (ok && mounted) await _run((uid) => ref.read(profileRepositoryProvider).removeAvatar(uid), 'Photo removed');
+          },
+          child: const Text('Remove photo'),
+        ),
+    ]);
   }
 }

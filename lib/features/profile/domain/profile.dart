@@ -26,6 +26,8 @@ abstract class Profile with _$Profile {
     required ActivityLevel activityLevel,
     required Goal goal,
     required String timezone,
+    // Read only: written by the avatar upload/remove calls, never by a form save (D-086, D-091).
+    @JsonKey(includeToJson: false) DateTime? avatarUpdatedAt,
   }) = _Profile;
 
   factory Profile.fromJson(Map<String, dynamic> json) =>

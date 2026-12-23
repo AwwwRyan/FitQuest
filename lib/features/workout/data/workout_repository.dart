@@ -84,6 +84,7 @@ class WorkoutRepository {
       'raw_text': (w.rawText ?? '').trim().isEmpty ? null : w.rawText!.trim(),
       'ai_provider': provider,
       'ai_model': model,
+      'source_id': w.sourceId,
     });
     try {
       await _c.from('workout_entries').delete().eq('workout_id', w.id);
@@ -109,6 +110,16 @@ class WorkoutRepository {
   }
 
   Future<void> delete(String id) => _c.from('workouts').delete().eq('id', id);
+
+  /// All workouts ever logged (a HEAD request: no rows are sent).
+  Future<int> count(String userId) => _c.from('workouts').count().eq('user_id', userId);
+
+  /// Which of these Health Connect session ids are already saved as workouts.
+  Future<Set<String>> addedSources(String userId, List<String> ids) async {
+    if (ids.isEmpty) return {};
+    final rows = await _c.from('workouts').select('source_id').eq('user_id', userId).inFilter('source_id', ids);
+    return {for (final r in rows) r['source_id'] as String};
+  }
 
   Future<List<WorkoutTemplate>> templates(String userId) async {
     final rows = await _c.from('workout_templates').select().eq('user_id', userId).order('created_at', ascending: false);
@@ -151,6 +162,14 @@ WorkoutRepository workoutRepository(Ref ref) => WorkoutRepository(ref.watch(supa
 Future<List<Workout>> recentWorkouts(Ref ref) async {
   final uid = ref.watch(authSessionProvider).value?.user.id;
   return uid == null ? [] : ref.watch(workoutRepositoryProvider).recent(uid);
+}
+
+/// Profile stat; re-reads whenever the recent list is refreshed (save and delete both do that).
+@riverpod
+Future<int> workoutCount(Ref ref) async {
+  ref.watch(recentWorkoutsProvider);
+  final uid = ref.watch(authSessionProvider).value?.user.id;
+  return uid == null ? 0 : ref.watch(workoutRepositoryProvider).count(uid);
 }
 
 @Riverpod(keepAlive: true)

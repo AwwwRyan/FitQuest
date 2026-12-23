@@ -168,3 +168,46 @@ final class TargetsProvider
 }
 
 String _$targetsHash() => r'a2bb04aa28c6ae640a5e61490d33a2978e30b339';
+
+/// The avatar photo, downloaded once per `avatar_updated_at` (null = no photo, the initial shows).
+
+@ProviderFor(avatarImage)
+final avatarImageProvider = AvatarImageProvider._();
+
+/// The avatar photo, downloaded once per `avatar_updated_at` (null = no photo, the initial shows).
+
+final class AvatarImageProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Uint8List?>,
+          Uint8List?,
+          FutureOr<Uint8List?>
+        >
+    with $FutureModifier<Uint8List?>, $FutureProvider<Uint8List?> {
+  /// The avatar photo, downloaded once per `avatar_updated_at` (null = no photo, the initial shows).
+  AvatarImageProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'avatarImageProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$avatarImageHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<Uint8List?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<Uint8List?> create(Ref ref) {
+    return avatarImage(ref);
+  }
+}
+
+String _$avatarImageHash() => r'b345a755dd30ba904a33d8f82af08e087abb6b1b';

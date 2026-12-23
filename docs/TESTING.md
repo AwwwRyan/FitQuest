@@ -23,3 +23,10 @@ Runs every workout and meal case against the real models, with the deployed prom
 2. `node --experimental-strip-types supabase/evals/run.mts` (options: `--only workout|meal`, `--repeat 3`, `--grep w04`).
 3. Read the summary; full outputs are in `supabase/evals/results/` (git-ignored).
 Change a prompt only when the whole bench improves, then deploy once.
+
+## Phase 5 tests (planned, D-091)
+- Unit: sync writes only read values above 0 (revoked or failed read never overwrites); 30-day window in the profile zone; kcal never summed across sources; sleep date rule across midnight and DST, 16 h limit, nap excluded; session type mapping, metres to km, zero distance; 6-week weight bars and change; water segments.
+- Widget (fake health + body repositories): each Health Connect state; water add + Undo, including a failure; check-in partial failure retries only the unsaved part; another account's user id never syncs; a11y at 1.0x and 1.5x.
+- Database (manual SQL script, with the RLS check): cross-user denial on the three tables, `workouts.source_id` uniqueness, avatar path rule; account deletion removes the avatar.
+- Built (2026-12-23): `test/body/body_test.dart` (10 domain tests, incl. activity rows never carry an unread column) and `test/body/body_screen_test.dart` (9 widget tests: connect, install, unsupported hidden, partial access, full access with nothing recorded shows 0 (D-096), weight autosaves once 2 s after the last tap, leaving the screen saves a pending weight at once (D-097), water add + Undo, failed water save); Body is also in `test/a11y_test.dart` at 1.0x and 1.5x. Not built yet: other-account sync guard.
+- Phone check 2026-12-23 (manual): water + Undo, sleep errors, Save check-in, weight trend, Health Connect connect and step sync (phone sensor), avatar upload and remove, Profile workouts count. Not on a phone: "Add as workout" (no session source).

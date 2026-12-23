@@ -84,8 +84,9 @@ String _clock(int s) {
 }
 
 class Workout {
-  const Workout({required this.id, required this.performedAt, required this.entries, this.title, this.rawText});
+  const Workout({required this.id, required this.performedAt, required this.entries, this.title, this.rawText, this.sourceId});
   final String id;
+  final String? sourceId; // Health Connect session id when added from Body (D-090)
   final DateTime performedAt;
   final String? title, rawText;
   final List<WorkoutEntry> entries;
@@ -105,6 +106,7 @@ class Workout {
       performedAt: DateTime.parse(j['performed_at'] as String),
       title: j['title'] as String?,
       rawText: j['raw_text'] as String?,
+      sourceId: j['source_id'] as String?,
       entries: es.map(WorkoutEntry.fromJson).toList(),
     );
   }
@@ -199,3 +201,6 @@ class WorkoutTemplate {
   factory WorkoutTemplate.fromRow(Map<String, dynamic> j) =>
       WorkoutTemplate(id: j['id'] as String, title: j['title'] as String, rawText: j['raw_text'] as String);
 }
+
+/// A Health Connect session to open in Log workout ("Add as workout", D-090).
+typedef WorkoutPrefill = ({WorkoutEntry entry, DateTime performedAt, String sourceId});

@@ -12,6 +12,7 @@ import '../features/profile/presentation/profile_form_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/progress/presentation/progress_screen.dart';
 import '../features/quests/presentation/quests_screen.dart';
+import '../features/workout/domain/workout.dart' show WorkoutPrefill;
 import '../features/workout/presentation/log_workout_screen.dart';
 import '../features/workout/presentation/plan_screen.dart';
 import 'shell/app_shell.dart';
@@ -96,7 +97,7 @@ GoRouter router(Ref ref) {
         pageBuilder: (_, s) => _rise(s, const ProfileScreen()),
         routes: [GoRoute(path: 'edit', pageBuilder: (_, s) => _rise(s, const ProfileFormScreen(editing: true)))],
       ),
-      GoRoute(path: '/log-workout', pageBuilder: (_, s) => _rise(s, const LogWorkoutScreen())),
+      GoRoute(path: '/log-workout', pageBuilder: (_, s) => _rise(s, LogWorkoutScreen(prefill: s.extra as WorkoutPrefill?))),
       GoRoute(path: '/plan', pageBuilder: (_, s) => _rise(s, const PlanScreen())),
       GoRoute(path: '/log-food', pageBuilder: (_, s) => _rise(s, const LogFoodScreen())),
       StatefulShellRoute(

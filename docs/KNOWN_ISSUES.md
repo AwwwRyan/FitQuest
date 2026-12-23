@@ -70,3 +70,13 @@
 - Plan days have no target sets/reps; sets come from the last session.
 - Changing a stepper re-renders the whole session list (fine for a normal workout; revisit if sessions get very long).
 - **AI rate limits are shared by all users (D-084).** Free tiers: about 10 requests a minute on the gpt-oss host, low limits on Gemini; a busy minute shows "Try again in a minute". The gpt-oss free tier also caps at **100 requests a day** for the whole app, and Gemini's free daily cap ran out in the first bench run (2026-12-23), so on free tiers the app would stop reading workouts and meals after about 100 logs a day across all users. Phase 8: move both keys to paid tiers and set spending caps.
+
+## Phase 5 shortcuts
+`/ponytail-debt` (2026-12-23): 5 `shortcut:` markers in code, all with a trigger, all already listed above (Phases 3-4b). Phase 5 added none in code; its deferrals are listed here.
+- Health Connect's permission-rationale screen opens the app normally (no dedicated "What QuestFit reads" page yet; the Activity card text explains). Needed for the Play Health declaration in Phase 8.
+- Health Connect sync reads one day per call for 30 days on first sync (about 60 calls); fine on a phone, revisit if a sync ever feels slow.
+- "Add as workout" was not checked on a phone (no app on the test phone records sessions); widget tests cover it.
+- Weight autosave (D-097) stores a new row for every settled change; a mistaken value stays as an older row (the trend uses each week's latest). Add "delete today's entry" if it causes confusion.
+- `Q.white*` tokens cover fixed tints; computed tints (glass fill strength, the shimmer gradient) still build `Colors.white` with a variable alpha on purpose.
+- The `delete-account` change that also empties the avatars bucket is not deployed yet (pending the user's single deploy, D-083).
+- `GlassChip` labels are one line with an ellipsis; a very long label is cut, not wrapped.

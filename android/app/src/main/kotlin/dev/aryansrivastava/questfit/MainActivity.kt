@@ -1,5 +1,6 @@
 package dev.aryansrivastava.questfit
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FragmentActivity: the health package's permission dialog needs it (D-091).
+class MainActivity : FlutterFragmentActivity()

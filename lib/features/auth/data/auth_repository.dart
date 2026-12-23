@@ -1,10 +1,14 @@
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/env.dart';
 
 part 'auth_repository.g.dart';
+
+/// The account that connected Health Connect on this phone (D-092). Cleared on sign-out.
+const healthConnectUidKey = 'health_connect_uid';
 
 @Riverpod(keepAlive: true)
 SupabaseClient supabase(Ref ref) => Supabase.instance.client;
@@ -49,6 +53,7 @@ class AuthRepository {
   }
 
   Future<void> signOut() async {
+    await SharedPreferencesAsync().remove(healthConnectUidKey); // the next account connects for itself
     await _client.auth.signOut();
     if (_googleReady) await GoogleSignIn.instance.signOut();
   }
@@ -56,6 +61,7 @@ class AuthRepository {
   /// Server-side delete (Edge Function: photos, then the auth user; rows cascade). Throws on failure.
   Future<void> deleteAccount() async {
     await _client.functions.invoke('delete-account');
+    await SharedPreferencesAsync().remove(healthConnectUidKey);
     // The user no longer exists, so only clear the local session.
     await _client.auth.signOut(scope: SignOutScope.local);
     if (_googleReady) await GoogleSignIn.instance.signOut();

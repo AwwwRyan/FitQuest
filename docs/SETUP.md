@@ -59,3 +59,11 @@ Done once, by you, so no token passes through chat. Run these in a terminal in t
 6. `npx supabase functions deploy analyze-meal parse-workout delete-account`.
 7. Check: Dashboard -> Table Editor shows `meals`, `meal_items`, `workouts`, `workout_entries`, `ai_usage`; Storage shows a private `meal-photos` bucket; Edge Functions lists three functions.
 Tests: `npx deno test --allow-env supabase/functions` (checks the reply validators).
+
+## 8. Phase 5: body tables, avatar bucket, Health Connect
+1. Push the migration (water, sleep, activity tables, `workouts.source_id`, avatar bucket):
+   `npx supabase db push --remote`
+2. Redeploy account deletion so it also removes the avatar:
+   `npx supabase functions deploy delete-account`
+3. Health Connect on the phone: Android 9 or newer. On Android 13 and older it is a separate app from the Play Store (the app offers to install it); on Android 14+ it is built into Settings. Nothing to configure on the server.
+4. Before the Play Store release (Phase 8): fill in the Play Console Health apps declaration and the Data safety form (steps, active calories and sleep are stored on the server).

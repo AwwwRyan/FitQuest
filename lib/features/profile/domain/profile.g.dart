@@ -15,6 +15,9 @@ _Profile _$ProfileFromJson(Map<String, dynamic> json) => _Profile(
   activityLevel: $enumDecode(_$ActivityLevelEnumMap, json['activity_level']),
   goal: $enumDecode(_$GoalEnumMap, json['goal']),
   timezone: json['timezone'] as String,
+  avatarUpdatedAt: json['avatar_updated_at'] == null
+      ? null
+      : DateTime.parse(json['avatar_updated_at'] as String),
 );
 
 Map<String, dynamic> _$ProfileToJson(_Profile instance) => <String, dynamic>{

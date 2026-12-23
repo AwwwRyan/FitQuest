@@ -60,3 +60,13 @@
 - Home Recent now mixes meals and workouts (newest first, 5), each deletable.
 - Migration `20261224000000_workout_templates.sql`. Added `speech_to_text 7.5.0` and the RECORD_AUDIO permission. Tests: PR rules, validation, grouping (55 total).
 - Phase 4 follow-up: keyboard Done key on text and number fields; Log workout restyled to match Log food (hero photo kept); template-name dialog owns its controller (fixes the "dependencies.isEmpty" crash on Save as template); "Save as template" now works for hand-entered workouts (text is built from the rows) and is hidden until the rows are valid.
+
+### Phase 5 (in progress)
+- Body screen: water (instant save + Undo), last night's sleep (Health Connect prefill, one-tap time grid), weight with a 6-week trend, Activity card. No Save button: sleep and weight save on their own 2 s after the last change or when leaving (D-097).
+- Health Connect (`health` 13.3.2): connect, 30-day steps and active-kcal sync bound to the connecting account (D-092), "Add as workout" from today's sessions; Profile row with the status.
+- Profile photo: private `avatars` bucket, camera or gallery, remove with a confirm; shown on Home, Profile and the edit form; swept on account deletion (deploy pending).
+- Migration `20261225000000_phase5_body_avatar.sql`: `water_entries`, `sleep_entries`, `activity_days` (owner-only RLS), `workouts.source_id`, `profiles.avatar_updated_at`.
+- Motion and interaction rules (D-093) applied on Body; Profile "workouts" stat counts all workouts (D-094); Progress workout grid planned for Phase 7 (D-095).
+- Audit fixes (D-096): weight scale, contrast, TalkBack live errors, rested captions, Activity 0 state, longer toasts with TalkBack, `Q.white*` tint tokens app-wide, navy fade behind the status bar on every screen.
+- Bugs fixed on the phone: sheets hidden under the floating nav bar (now on the root navigator), water toast delay, DST week grouping, Done on an unchanged time counted as an edit, Health Connect sync rerunning on every profile change.
+- Tests: 103 passing (17 skipped), `dart analyze` clean.

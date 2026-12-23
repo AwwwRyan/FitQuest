@@ -24,6 +24,37 @@ class QuestFitApp extends ConsumerWidget {
       theme: buildTheme(),
       debugShowCheckedModeBanner: false,
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) => Stack(children: [child!, const _StatusBarFade()]),
+    );
+  }
+}
+
+/// Navy fade behind the transparent status bar, over every screen, so scrolled content
+/// never sits under the clock and icons. Draw-only: taps pass through.
+class _StatusBarFade extends StatelessWidget {
+  const _StatusBarFade();
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    if (top == 0) return const SizedBox.shrink();
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      height: top + 16,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Q.bg.withValues(alpha: 0.96), Q.bg.withValues(alpha: 0.9), Q.bg.withValues(alpha: 0)],
+              stops: [0, top / (top + 16), 1],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

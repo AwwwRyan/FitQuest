@@ -37,7 +37,7 @@ class GlassSurface extends StatelessWidget {
       decoration: BoxDecoration(
         color: Q.glassBlur ? Colors.white.withValues(alpha: fill) : Q.raised.withValues(alpha: 0.85),
         borderRadius: borderRadius,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+        border: Border.all(color: Q.white18),
       ),
       child: Stack(
         children: [
@@ -209,7 +209,7 @@ class _Pill extends StatelessWidget {
       gradient: glossy
           ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF5ECDCFF), Color(0xE6D4ADFC)])
           : null,
-      border: Border.all(color: glossy ? Colors.white.withValues(alpha: 0.55) : Q.lavender.withValues(alpha: 0.55)),
+      border: Border.all(color: glossy ? Q.white55 : Q.lavender.withValues(alpha: 0.55)),
       boxShadow: glossy ? [BoxShadow(color: Q.lavender.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8))] : null,
     ),
     child: _Highlight(BorderRadius.circular(999), glossy ? 0.8 : 0.3),
@@ -257,7 +257,7 @@ class GlassNavBar extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(999),
-                        color: Colors.white.withValues(alpha: 0.16),
+                        color: Q.white16,
                         boxShadow: [
                           BoxShadow(color: const Color(0xFF040828).withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 4)),
                         ],
@@ -345,8 +345,8 @@ class GlassRadioTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
-              color: selected ? Q.lavender.withValues(alpha: 0.22) : Colors.white.withValues(alpha: 0.06),
-              border: Border.all(color: selected ? Q.lavender.withValues(alpha: 0.6) : Colors.white.withValues(alpha: 0.14)),
+              color: selected ? Q.lavender.withValues(alpha: 0.22) : Q.white6,
+              border: Border.all(color: selected ? Q.lavender.withValues(alpha: 0.6) : Q.white14),
             ),
             child: Row(
               children: [
@@ -368,7 +368,7 @@ class GlassRadioTile extends StatelessWidget {
                   height: 22,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: selected ? Q.lavender : Colors.white.withValues(alpha: 0.35), width: 2),
+                    border: Border.all(color: selected ? Q.lavender : Q.white35, width: 2),
                   ),
                   alignment: Alignment.center,
                   child: AnimatedScale(
@@ -444,8 +444,9 @@ class _HighlightPainter extends CustomPainter {
 
 /// Round avatar: first initial on a lavender-ringed disc. Photo upload arrives with storage (Phase 2).
 class Avatar extends StatelessWidget {
-  const Avatar({super.key, required this.name, this.size = 48, this.onTap, this.semanticLabel});
+  const Avatar({super.key, required this.name, this.size = 48, this.onTap, this.semanticLabel, this.image});
   final String name;
+  final ImageProvider? image; // the user's photo (D-086); the initial shows without one
   final double size;
   final VoidCallback? onTap;
   final String? semanticLabel;
@@ -463,12 +464,22 @@ class Avatar extends StatelessWidget {
       ),
       child: DecoratedBox(
         decoration: const BoxDecoration(shape: BoxShape.circle, color: Q.raised),
-        child: Center(
-          child: initial.isEmpty
-              ? Icon(Icons.person_outline, size: size * 0.5, color: Q.lavender)
-              : Text(
-                  initial,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: size * 0.38, color: Q.lavender),
+        child: AnimatedSwitcher(
+          duration: reducedMotion(context) ? Duration.zero : const Duration(milliseconds: 260),
+          transitionBuilder: blurSwitch,
+          child: image != null
+              ? ClipOval(
+                  key: const ValueKey('photo'),
+                  child: Image(image: image!, width: size, height: size, fit: BoxFit.cover, gaplessPlayback: true),
+                )
+              : Center(
+                  key: const ValueKey('initial'),
+                  child: initial.isEmpty
+                      ? Icon(Icons.person_outline, size: size * 0.5, color: Q.lavender)
+                      : Text(
+                          initial,
+                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: size * 0.38, color: Q.lavender),
+                        ),
                 ),
         ),
       ),
@@ -495,20 +506,25 @@ class Avatar extends StatelessWidget {
 
 /// Primary action: glossy lavender pill (DESIGN_SPEC). [busy] shows [busyLabel] with [ButtonBusy] and ignores taps.
 class GlossyButton extends StatelessWidget {
-  const GlossyButton({super.key, required this.label, required this.onPressed, this.busy = false, this.busyLabel});
+  const GlossyButton({super.key, required this.label, required this.onPressed, this.busy = false, this.busyLabel, this.doneLabel});
   final String label;
   final String? busyLabel; // e.g. "Saving workout"; defaults to [label]
   final VoidCallback? onPressed;
   final bool busy;
+  /// Non-null = the success pause (D-093 rule 1): a check and this text ("Saved") for a moment
+  /// after the work finished, in the same pill, before the screen moves on.
+  final String? doneLabel;
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null && !busy;
+    final done = doneLabel != null;
+    final enabled = onPressed != null && !busy && !done;
+    final style = Theme.of(context).textTheme.titleLarge?.copyWith(color: Q.bg, fontWeight: FontWeight.w700);
     return Semantics(
       button: true,
       enabled: enabled,
-      label: busy ? busyLabel ?? label : label,
-      liveRegion: busy,
+      label: done ? doneLabel : busy ? busyLabel ?? label : label,
+      liveRegion: busy || done,
       excludeSemantics: true,
       child: PressScale(
         child: GestureDetector(
@@ -524,26 +540,29 @@ class GlossyButton extends StatelessWidget {
                 end: Alignment.bottomCenter,
                 colors: [Color(0xF5ECDCFF), Color(0xE6D4ADFC)],
               ),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.55)),
+              border: Border.all(color: Q.white55),
               boxShadow: [BoxShadow(color: Q.lavender.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8))],
             ),
-            foregroundDecoration: enabled || busy // busy is working, not disabled: no dimming
+            foregroundDecoration: enabled || busy || done // working or confirming is not disabled: no dimming
                 ? null
                 : BoxDecoration(borderRadius: BorderRadius.circular(999), color: Q.bg.withValues(alpha: 0.35)),
-            child: busy
-                ? ButtonBusy(
-                    label: busyLabel ?? label,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Q.bg, fontWeight: FontWeight.w700),
-                  )
-                : Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Q.bg, fontWeight: FontWeight.w700),
-                    ),
-                  ),
+            child: AnimatedSwitcher(
+              duration: reducedMotion(context) ? Duration.zero : const Duration(milliseconds: 220),
+              transitionBuilder: blurSwitch,
+              child: done
+                  ? Row(key: const ValueKey('done'), mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.check_rounded, color: Q.bg, size: 26),
+                      const SizedBox(width: 8),
+                      Text(doneLabel!, style: style),
+                    ])
+                  : busy
+                      ? ButtonBusy(key: const ValueKey('busy'), label: busyLabel ?? label, style: style)
+                      : Padding(
+                          key: const ValueKey('idle'),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+                        ),
+            ),
           ),
         ),
       ),

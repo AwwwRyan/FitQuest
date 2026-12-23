@@ -95,6 +95,44 @@ final class RecentWorkoutsProvider
 
 String _$recentWorkoutsHash() => r'126cb058fb1bc968cc118106a3f183bc07f11f40';
 
+/// Profile stat; re-reads whenever the recent list is refreshed (save and delete both do that).
+
+@ProviderFor(workoutCount)
+final workoutCountProvider = WorkoutCountProvider._();
+
+/// Profile stat; re-reads whenever the recent list is refreshed (save and delete both do that).
+
+final class WorkoutCountProvider
+    extends $FunctionalProvider<AsyncValue<int>, int, FutureOr<int>>
+    with $FutureModifier<int>, $FutureProvider<int> {
+  /// Profile stat; re-reads whenever the recent list is refreshed (save and delete both do that).
+  WorkoutCountProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'workoutCountProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$workoutCountHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<int> create(Ref ref) {
+    return workoutCount(ref);
+  }
+}
+
+String _$workoutCountHash() => r'd303261590d10732bf3ac3cbfc42f743e69ec16e';
+
 @ProviderFor(planDays)
 final planDaysProvider = PlanDaysProvider._();
 

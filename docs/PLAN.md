@@ -74,12 +74,29 @@ Stop after each phase; next phase starts only when the user says so. At the end 
 - [x] Phone check by Claude over adb (2026-12-23): picker, steppers, edit sheet, discard, save + toast, weekly plan, Today card, Start day, Profile row, day editor, rest day. Voice still to be tried by the user
 - [x] impeccable audit + critique of Log workout, Weekly plan, Log food (14/20; one-glossy rule, danger token, toast type fixed; report in `.impeccable/audit/`); `/ponytail-debt` (KNOWN_ISSUES updated)
 
+## Phase 5: Body + Health Connect (started 2026-12-23)
+- [x] Phase 5 questions answered (D-087..D-090)
+- [x] Spec in DATABASE / ARCHITECTURE / DESIGN
+- [x] egm review of the spec (schema, Health Connect mapping, sleep), changes applied (D-091)
+- [x] Migration: water_entries, sleep_entries, activity_days, avatars bucket + profiles.avatar_updated_at (pushed by the user 2026-12-23)
+- [ ] delete-account empties avatars: code done, deploy pending (with tomorrow's single deploy)
+- [x] `health` package pinned; MainActivity -> FlutterFragmentActivity; manifest permissions + rationale alias
+- [x] Body screen: water (instant + Undo), sleep (HC prefill), weight trend, Activity card, Save check-in
+- [x] Health Connect connect + sync (app open, pull-to-refresh, 30-day first sync); "Add as workout"
+- [x] Avatar upload/remove on Profile + edit form
+- [x] Home Today card shows water and sleep
+- [x] Tests (sleep day rule, sync day range, water totals, a11y), `dart analyze` + `flutter test` clean
+- [x] Phone check 2026-12-23: water + Undo, sleep errors and save, weight, Health Connect steps (phone sensor), avatar upload; fixed sheet hidden under the nav bar, water toast delay, DST week bug. Not checked on a phone: "Add as workout" (no session source; covered by widget tests), Remove photo (pending)
+- [x] Profile workouts stat counts all workouts (D-094)
+- [ ] impeccable audit + critique of Body; `/ponytail-debt`
+
 ## Pending before Phase 5 is closed
-- [ ] Avatar photo upload, optional, initial as fallback (D-086): private bucket + owner-only policy, egm review, removed on account deletion
+- [x] Avatar photo upload, optional, initial as fallback (D-086): private bucket + owner-only policy, egm review, removed on account deletion (deletion needs the delete-account deploy)
 - [ ] Workout bench rerun on 20b with prompt fix 1, then one deploy by the user (functions + `OPENAI_MEAL_MODEL` = 120b) (D-083)
 
-## Phases 5-8
+## Phases 6-8
 Checklists written at the start of each phase, per the table above.
+- Phase 7 must include the workout day grid (four views, share as image with `share_plus`), D-095.
 
 ## Status notes
 - **Step 0:** done.

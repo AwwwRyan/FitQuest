@@ -54,3 +54,14 @@ Private, JPEG only, 5 MB. Policies on `storage.objects` allow select/insert/upda
 
 ## `20261224010000_plan_days.sql` (Phase 4b, D-070)
 `plan_days`: primary key `(user_id, weekday)`, `weekday` 1-7 (ISO, Mon=1), `title` 1-40 chars, `exercises text[]` with 1-15 names of 1-80 chars each (checked by the immutable helper `qf_names_ok(text[])`, which never returns null and trims before measuring; `search_path` fixed), `updated_at`. RLS own rows only (select/insert/update/delete), anon revoked. A rest day has no row. Choosing a built-in plan upserts its days, then deletes the other weekdays (D-072). Names are stored lowercase.
+
+## Phase 5 (planned, egm-reviewed): `20261225000000_phase5_body_avatar.sql`
+One migration. Same RLS pattern as above: `user_id` -> auth.users on delete cascade, select/insert/update/delete own rows only, explicit grants to `authenticated`, anon revoked. Order: user pushes the migration, deploys `delete-account`, then the app ships.
+- `water_entries`: `id`, `ml int not null` (1-5000), `logged_at timestamptz not null default now()`; index `(user_id, logged_at)`. Today = `logged_at` inside the profile-timezone day (`dayRangeUtc`, as meals). Undo deletes the row (D-087). No offline queue.
+- `sleep_entries`: primary key `(user_id, day)`; `day date` = the wake-up date in the profile time zone (D-088); `bed_at`, `wake_at timestamptz not null`, `wake_at > bed_at`, at most 16 h apart; `rested smallint` 1-5, nullable. One night per day; saving again replaces it (upsert). Naps are not tracked. No `source` column: nothing reads it.
+- `activity_days`: primary key `(user_id, day)`; `steps int` (0-200000) and `active_kcal int` (0-20000), each nullable. Written only by the app's Health Connect sync, which sends only the columns it read successfully with a value above 0 (a revoked permission or failed read never overwrites stored history). Never read by calorie or target code (D-015).
+- `workouts.source_id text` (nullable, 1-200 chars) with `unique (user_id, source_id)`: the Health Connect session id when a workout came from "Add as workout" (D-090). Prevents adding the same session twice; the Activity row shows "Added".
+- Weight stays in `weight_entries` (Phase 1); the app accepts 30-300 kg, 1 decimal.
+- Exercise sessions from Health Connect are not stored; read live for today's Activity card.
+- Avatar (D-086): private bucket `avatars`, `image/jpeg`, 2 MB. Policies: select/update/delete where the first folder is the user's id; insert and update `with check` require `name = auth.uid() || '/avatar.jpg'` exactly (one file per user). `profiles.avatar_updated_at timestamptz` null = no photo. It is **not** in `Profile.toJson` (a profile-form save must not wipe it); only the avatar upload/remove calls write it. Remove = delete the object, then null the column. `delete-account`: `sweepPhotos(bucket)` runs for `meal-photos` and `avatars`, before and after `deleteUser`.
+

@@ -109,13 +109,13 @@ ThemeData buildTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white.withValues(alpha: 0.08),
+      fillColor: Q.white8,
       hintStyle: _textTheme.bodyMedium?.copyWith(color: Q.placeholder),
       labelStyle: _textTheme.bodyMedium?.copyWith(color: Q.textSecondary),
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       // Glass field (DESIGN_SPEC): white 8% fill, white 18% rim, lavender 55% on focus.
-      border: _fieldBorder(Colors.white.withValues(alpha: 0.18), 1),
-      enabledBorder: _fieldBorder(Colors.white.withValues(alpha: 0.18), 1),
+      border: _fieldBorder(Q.white18, 1),
+      enabledBorder: _fieldBorder(Q.white18, 1),
       focusedBorder: _fieldBorder(Q.lavender.withValues(alpha: 0.55), 1.5),
       errorBorder: _fieldBorder(Q.error, 1.5),
       focusedErrorBorder: _fieldBorder(Q.error, 2),

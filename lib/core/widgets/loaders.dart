@@ -64,9 +64,9 @@ class _StepLoaderState extends State<StepLoader> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.06),
+          color: Q.white6,
           borderRadius: BorderRadius.circular(Q.radius),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+          border: Border.all(color: Q.white12),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
@@ -76,7 +76,7 @@ class _StepLoaderState extends State<StepLoader> {
           const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(value: p, minHeight: 4, color: Q.lavender, backgroundColor: Colors.white.withValues(alpha: 0.10)),
+            child: LinearProgressIndicator(value: p, minHeight: 4, color: Q.lavender, backgroundColor: Q.white10),
           ),
           const SizedBox(height: 12),
           for (final (i, label) in widget.steps.indexed)
@@ -119,7 +119,7 @@ class _StepLoaderState extends State<StepLoader> {
         key: const ValueKey('todo'),
         width: 18,
         height: 18,
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 2)),
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Q.white25, width: 2)),
       );
     }
     return AnimatedSwitcher(
@@ -157,7 +157,7 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    final base = Colors.white.withValues(alpha: 0.14);
+    final base = Q.white14;
     return ExcludeSemantics(
       child: AnimatedBuilder(
         animation: _c,
@@ -194,9 +194,9 @@ class SkeletonRow extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.06),
+          color: Q.white6,
           borderRadius: BorderRadius.circular(Q.radius),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+          border: Border.all(color: Q.white12),
         ),
         child: Row(children: [
           const Skeleton(width: 40, height: 40, radius: 12),

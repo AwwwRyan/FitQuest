@@ -312,3 +312,44 @@ Confirmed by the user on 2026-12-23, closing the open point under D-049. DESIGN_
 
 ## D-086 Avatar photo upload, optional, initial as fallback [USER]
 The user wants a profile photo they can upload; without one the avatar keeps showing the first initial. Not built yet: it needs a private Storage bucket with an owner-only policy, an egm review of that policy, image_picker reuse and a delete path (account deletion must remove it). Planned with Phase 5 (body/profile); listed in PLAN.md.
+
+## D-087 Body screen saving: water instant, sleep and weight on "Save check-in" [USER]
+Each +250 / +500 / custom tap saves a water entry at once, with Undo. Sleep and weight are saved together by the mock's "Save check-in" button. Alternatives: everything on the button (water lost if the screen is left), each card saving itself (changes the approved mock).
+
+## D-088 A night's sleep counts for the day you wake up [USER]
+Bed 23:40 Monday, woke 06:50 Tuesday counts for Tuesday, in the profile time zone. "Last night's sleep" on a day shows the night that ended that morning. Same rule for Home, Progress averages and the Phase 6 sleep quest. Matches Health Connect sleep summaries.
+
+## D-089 Health Connect activity shows in a small "Activity" card on Body [USER]
+Today's steps and active calories, and today's exercise sessions (read-only), in one card on Body. Charts wait for Progress (Phase 7). Activity never changes the calorie target (D-015).
+
+## D-090 Health Connect exercise sessions: "Add as workout" on request [USER]
+A session is shown read-only with an "Add as workout" button. It opens Log workout prefilled (cardio: type, distance, duration) for the user to check and save; only then does it count like any logged workout (PRs, streaks). Not imported automatically, so a run logged by hand and by a watch isn't counted twice. Trade-off: one tap per session.
+
+## D-091 Phase 5 spec after egm review [CLAUDE-CODE]
+Three reviewers (design, implementation readiness, simplicity) on DATABASE / ARCHITECTURE / DESIGN "Phase 5". Applied:
+- Sync always re-reads the last 30 days and writes only values it read (above 0): no cursor, no first-sync branch; a revoked permission or reinstall can't erase history; late watch data and later permissions are filled in. Active kcal never summed across sources (aggregate, else the largest source).
+- Health Connect bound to the user id that tapped Connect, so a second account on the same phone gets nothing. States defined (unsupported below API 28, install/update, not connected, partial, settings).
+- Sleep prefill: longest 3-16 h session ending today (naps ignored); times built in the profile time zone; bed-date rule; DST-safe duration.
+- "Add as workout": `workouts.source_id` unique per user (no double add), session start as `performed_at`, type mapping, strength/unmapped without the chip.
+- Avatar: exact `<uid>/avatar.jpg` storage rule, not part of the profile form save, swept from both buckets on account deletion, shown everywhere the avatar is.
+- Weight saves when touched (same value allowed), defined 6-week trend; per-card loading/error; partial check-in failure retries only the unsaved part.
+- Cut: `sleep_entries.source`, `updated_at`, `activity_days.synced_at` (nothing reads them).
+Reuse: Log food picker (moved to `lib/core`), Log workout stepper (shared), `showGlassToast` gains one action, `sweepPhotos(bucket)`.
+
+## D-092 Health Connect is bound to the account that connected; shared_preferences pinned [USER]
+Health Connect permission is per phone, not per QuestFit account. The account id that tapped Connect is stored on the device (shared_preferences 2.5.6, already shipped inside supabase_flutter, now a direct pinned dependency); sync and the sleep prefill run only when it matches the signed-in user, and sign-out clears it. Alternative: revoke the permission on sign-out (no dependency), rejected because an expired session followed by a different person signing in would still upload the first person's data. Also: `health` pinned at 13.3.2, not 14.0.0, because 14.0.0 needs compileSdk 37, which the project's Android Gradle plugin does not support yet; both use the Health Connect client 1.2 alpha, and 13.3.2 reads totals through Health Connect's de-duplicating aggregate.
+
+## D-093 Ten motion and interaction rules for every screen [USER]
+From the user (2026-12-23): confirm success by pausing, expand the same element, blur cross-fades for icons, rubber-band overscroll, mask reveals, stage the focus, less motion for frequent actions, Fitts's law, Hick's law, Doherty threshold (under 400 ms). Written as rules in DESIGN.md "Motion and interaction rules". They refine the approved design (D-047 colours, fonts and layout unchanged). Applied first in the Phase 5 Body screen, then in a pass over the existing screens.
+
+## D-094 Profile "workouts" stat counts every workout ever [USER]
+The Profile stat row showed a Phase 1 placeholder 0. It now shows the count of all saved workouts (all time), read with a HEAD count request and refreshed whenever a workout is saved or deleted. Alternative: workouts this week (matches the Monday quest reset), rejected by the user: all-time is the usual profile stat. Streak and badges stay 0 until Phase 6.
+
+## D-095 Workout day grid on Progress, shareable as an image [USER]
+Requested 2026-12-23; built in Phase 7, in order (not ahead of Phase 6). Filled circle = a day (user's time zone) with at least one saved workout, including Health Connect sessions the user added as workouts; empty circle = any other day. No intensity levels, no extra style for rest days. Four views: a year grid (weeks as columns, Mon-Sun rows), a month calendar, the last 12 weeks as rows with a per-week count, and a this-week strip in the Progress header. Sharing: an image through Android's share sheet with the new dependency `share_plus` (approved by the user, to be pinned when Phase 7 adds it); the image shows the grid, the workout-day count, the user's name and QuestFit, and no weights, food or body data. Alternatives: also fill unadded Health Connect sessions (counts things not logged), mark planned rest days (third style), share without the name, or no sharing yet; all rejected by the user. Design and egm review happen at the start of Phase 7, before code.
+
+## D-096 Body screen fixes from the Phase 5 impeccable audit [USER]
+The user approved all eight audit findings (2026-12-23), including one layout change to the approved design: **Save check-in moves directly under the Weight card**, above Activity (which saves nothing), so the button is next to what it saves. Others: weight bars use at least a 4 kg span (a 0.3 kg change no longer looks like a big jump; "no shame" rule); past weight bars `Q.placeholder` instead of the gradient-only purple (2.3:1 to about 4:1); sleep errors, retry lines and the save error are TalkBack live regions; "Tired" / "Fully rested" captions and labels on the rested circles; Activity shows 0 with an explanation once read instead of the same "—" as no permission; the time sheet's hour and minute open a one-tap grid; a disabled Save says why; toasts stay twice as long with TalkBack on; Body uses new `Q.fieldFill` / `Q.fill` / `Q.outline` tokens, which name existing white tints (no new colours). Also: Remove photo now asks first ("Remove your photo?", Keep photo / Remove photo), since the file is deleted at once. Alternative for Save: a sticky save bar, rejected as a bigger change.
+
+## D-097 Body has no Save button: sleep and weight save on their own [USER]
+From the user (2026-12-23): Body is a screen, not a form, so sleep and weight save like water does. Technical shape [CLAUDE-CODE]: a 2 s settle timer after the last change, plus an immediate write when the app is hidden or the screen closes; writes are queued one at a time and read the newest values when they run; unchanged values are not written, so stepping the weight 5 times makes one write. Supabase calls are not billed per call on this plan, but this keeps them to about one per real edit. Health Connect's night is saved without a touch, like steps (user's choice). Each card shows "Saving…", "Saved", or an error with Retry. Supersedes the Save check-in parts of D-087 and D-096 (its placement, busy/Saved labels, partial-retry rule and disabled caption). Trade-off: a weight entered by mistake is stored after 2 s; fixing it means stepping back, which adds a newer entry (the trend uses each week's latest entry). Alternatives: keep the button (rejected by the user); save only on leaving the screen (an app kill would lose the edit).

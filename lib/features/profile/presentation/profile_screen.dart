@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../body/data/health_sync.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/glass.dart';
 import '../../../core/widgets/glass_kit.dart';
@@ -24,13 +25,20 @@ const _goalName = {Goal.lose: 'Lose', Goal.maintain: 'Maintain', Goal.gain: 'Gai
 String _num(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
 class _Row {
-  const _Row(this.label, this.value, {this.highlight = false, this.edit = false, this.route});
+  const _Row(this.label, this.value, {this.highlight = false, this.edit = false, this.route, this.tab = false});
+  final bool tab; // route is a bottom-nav tab: go there instead of pushing
   final String label;
   final String value;
   final bool highlight;
   final bool edit; // tapping opens the edit form
   final String? route; // or another screen
 }
+
+String _hcText(HcState s) => switch (s.status) {
+      HcStatus.connected => s.granted.length < HealthService.types.length ? 'Connected · some access' : 'Connected',
+      HcStatus.needsInstall => 'Needs install',
+      _ => 'Not connected',
+    };
 
 /// Read-only summary of the profile, opened from the Home avatar (Profile.dc.html).
 class ProfileScreen extends ConsumerWidget {
@@ -43,6 +51,7 @@ class ProfileScreen extends ConsumerWidget {
     final weight = ref.watch(latestWeightProvider).value;
     final t = ref.watch(targetsProvider);
     final planDays = ref.watch(planDaysProvider).value?.length ?? 0;
+    final hc = ref.watch(healthStateProvider).value;
     if (p == null) return const Scaffold();
 
     final sections = <(String, List<_Row>)>[
@@ -66,14 +75,21 @@ class ProfileScreen extends ConsumerWidget {
         ],
       ),
       ('Training', [_Row('Weekly plan', planDays == 0 ? 'Not set' : '$planDays days a week', route: '/plan')]),
-      ('App', [_Row('Time zone', p.timezone), const _Row('Units', 'kg · cm')]),
+      (
+        'App',
+        [
+          if (hc != null && hc.status != HcStatus.unsupported) _Row('Health Connect', _hcText(hc), route: '/body', tab: true),
+          _Row('Time zone', p.timezone),
+          const _Row('Units', 'kg · cm'),
+        ],
+      ),
     ];
 
     final top = MediaQuery.paddingOf(context).top;
     return Scaffold(
       body: ListView(
         padding: EdgeInsets.zero,
-        children: staggered([
+        children: staggered(once: 'profile', [
           SizedBox(
             height: 290 + top,
             child: Stack(
@@ -147,7 +163,7 @@ class ProfileScreen extends ConsumerWidget {
                   bottom: 18,
                   child: Column(
                     children: [
-                      Avatar(name: p.displayName, size: 96),
+                      Avatar(name: p.displayName, size: 96, image: switch (ref.watch(avatarImageProvider).value) { final b? => MemoryImage(b), _ => null }),
                       const SizedBox(height: 8),
                       Semantics(header: true, child: Text(p.displayName, style: text.headlineMedium)),
                       const SizedBox(height: 4),
@@ -163,14 +179,14 @@ class ProfileScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Real numbers arrive with the workout, streak and badge phases.
-                const Row(
+                // Streak and badges arrive with Phase 6.
+                Row(
                   children: [
-                    Expanded(child: _Stat('0', 'day streak', highlight: true)),
-                    SizedBox(width: 8),
-                    Expanded(child: _Stat('0', 'workouts')),
-                    SizedBox(width: 8),
-                    Expanded(child: _Stat('0', 'badges')),
+                    const Expanded(child: _Stat('0', 'day streak', highlight: true)),
+                    const SizedBox(width: 8),
+                    Expanded(child: _Stat(ref.watch(workoutCountProvider).value?.toString() ?? '—', 'workouts')),
+                    const SizedBox(width: 8),
+                    const Expanded(child: _Stat('0', 'badges')),
                   ],
                 ),
                 for (final (title, rows) in sections) ...[
@@ -188,7 +204,7 @@ class ProfileScreen extends ConsumerWidget {
                             rows[i],
                             last: i == rows.length - 1,
                             onTap: rows[i].route != null
-                                ? () => context.push(rows[i].route!)
+                                ? () => rows[i].tab ? context.go(rows[i].route!) : context.push(rows[i].route!)
                                 : rows[i].edit
                                 ? () => context.push('/profile/edit')
                                 : null,

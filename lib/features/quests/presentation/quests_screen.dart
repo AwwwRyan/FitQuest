@@ -36,7 +36,7 @@ class QuestsScreen extends ConsumerWidget {
     final bottomInset = Q.navClearance + MediaQuery.paddingOf(context).bottom;
     return ListView(
       padding: EdgeInsets.only(bottom: bottomInset),
-      children: staggered([
+      children: staggered(once: 'quests', [
         PhotoHeader(
           asset: 'hero_sprint',
           height: 240,

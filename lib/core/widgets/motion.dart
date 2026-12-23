@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 /// Shared motion for the app: one curve, short durations, nothing loops.
@@ -7,11 +9,13 @@ const motionCurve = Curves.easeOutCubic;
 bool reducedMotion(BuildContext context) =>
     MediaQuery.disableAnimationsOf(context);
 
-/// Fades and lifts [child] in once, [index] steps after the first sibling (capped at 7).
+/// Wipes [child] in from the top with a soft mask edge and a small lift, [index] steps after
+/// the first sibling (capped at 7). A mask, not a fade, so it reads as an entrance (D-093 rule 5).
 class Reveal extends StatefulWidget {
-  const Reveal({super.key, required this.child, this.index = 0});
+  const Reveal({super.key, required this.child, this.index = 0, this.animate = true});
   final Widget child;
   final int index;
+  final bool animate;
 
   @override
   State<Reveal> createState() => _RevealState();
@@ -21,14 +25,22 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   static const _stepMs = 55;
   static const _durationMs = 420;
   late final int _delayMs = (widget.index > 7 ? 7 : widget.index) * _stepMs;
-  late final _c = AnimationController(
-    vsync: this,
-    duration: Duration(milliseconds: _durationMs + _delayMs),
-  )..forward();
-  late final _t = CurvedAnimation(
+  // Decided once: a rebuild (data arriving) must not cut a running entrance short.
+  late final bool _on = widget.animate;
+  // Created in initState, not lazily: a lazy controller first touched in dispose() would make a
+  // ticker on a deactivated element.
+  late final AnimationController _c;
+  late final CurvedAnimation _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(vsync: this, duration: Duration(milliseconds: _durationMs + _delayMs), value: _on ? 0 : 1)..forward();
+    _t = CurvedAnimation(
     parent: _c,
-    curve: Interval(_delayMs / (_durationMs + _delayMs), 1, curve: motionCurve),
-  );
+      curve: Interval(_delayMs / (_durationMs + _delayMs), 1, curve: motionCurve),
+    );
+  }
 
   @override
   void dispose() {
@@ -38,25 +50,39 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    if (reducedMotion(context)) return widget.child;
+    if (!_on || reducedMotion(context)) return widget.child;
     return AnimatedBuilder(
       animation: _t,
       child: widget.child,
-      builder: (context, child) => Opacity(
-        opacity: _t.value,
-        child: Transform.translate(
-          offset: Offset(0, 18 * (1 - _t.value)),
-          child: child,
-        ),
-      ),
+      builder: (context, child) {
+        final t = _t.value;
+        if (t >= 1) return child!;
+        // The visible edge runs from above the top to past the bottom; 0.25 is its soft fade.
+        final edge = -0.25 + 1.5 * t;
+        return ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (r) => LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: const [Colors.white, Colors.transparent],
+            stops: [edge.clamp(0.0, 1.0), (edge + 0.25).clamp(0.0, 1.0)],
+          ).createShader(r),
+          child: Transform.translate(offset: Offset(0, 12 * (1 - t)), child: child),
+        );
+      },
     );
   }
 }
 
-/// Wraps each item in a [Reveal] so a screen settles in top to bottom.
-List<Widget> staggered(List<Widget> items) => [
-  for (var i = 0; i < items.length; i++) Reveal(index: i, child: items[i]),
-];
+final _seen = <String>{};
+
+/// Wraps each item in a [Reveal] so a screen settles in top to bottom. With [once], the screen
+/// animates only on its first visit in this app session: screens you return to all the time
+/// stop moving (D-093 rule 7).
+List<Widget> staggered(List<Widget> items, {String? once}) {
+  final animate = once == null || _seen.add(once);
+  return [for (var i = 0; i < items.length; i++) Reveal(index: i, animate: animate, child: items[i])];
+}
 
 /// A whole number that counts up on first show and eases to new values.
 class CountUp extends StatelessWidget {
@@ -143,3 +169,21 @@ class _FocusPulseState extends State<FocusPulse> {
     ),
   );
 }
+
+/// AnimatedSwitcher transition: cross-fade through a short blur, so a swap reads as a morph,
+/// not a glitch (D-093 rule 3). Use with a key per state.
+Widget blurSwitch(Widget child, Animation<double> a) => AnimatedBuilder(
+      animation: a,
+      child: child,
+      builder: (context, c) {
+        final sigma = 6 * (1 - a.value);
+        return Opacity(
+          opacity: a.value,
+          child: sigma < 0.05 ? c : ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: c),
+        );
+      },
+    );
+
+/// How long a [GlossyButton] holds its success state before the screen moves on (D-093 rule 1).
+Future<void> confirmPause({int ms = 900}) => Future.delayed(Duration(milliseconds: ms));
+

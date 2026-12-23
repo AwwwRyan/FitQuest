@@ -24,7 +24,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final bottomInset = Q.navClearance + MediaQuery.paddingOf(context).bottom;
     return ListView(
       padding: EdgeInsets.only(bottom: bottomInset),
-      children: staggered([
+      children: staggered(once: 'progress', [
         PhotoHeader(
           asset: 'hero_overhead_press',
           height: 240,

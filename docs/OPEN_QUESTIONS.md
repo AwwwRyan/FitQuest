@@ -21,6 +21,12 @@ Business-logic questions only. Each is asked in the phase shown. Answers move in
 ## Phase 4
 - Q-010 How should exercise names be normalised? PRs by heaviest weight or estimated 1RM? **Answered: lowercase+trim; heaviest weight; run PRs prorated by pace (D-066)**
 
+## Phase 5
+- Saving on Body? **Answered: water instant, sleep + weight on Save check-in (D-087)**
+- Which day does sleep count for? **Answered: the wake-up day (D-088)**
+- Where does Health Connect activity show? **Answered: Activity card on Body (D-089)**
+- Do Health Connect sessions become workouts? **Answered: "Add as workout" button (D-090)**
+
 ## Phase 6
 - Q-011 What counts as a log day for the streak?
 - Q-012 Do freezes apply automatically or does the user tap to use one?

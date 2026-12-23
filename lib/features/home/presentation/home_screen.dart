@@ -8,6 +8,8 @@ import '../../../core/widgets/glass_kit.dart';
 import '../../../core/widgets/loaders.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../body/data/body_repository.dart';
+import '../../body/data/health_sync.dart';
 import '../../food/data/food_repository.dart';
 import '../../food/domain/meal.dart';
 import '../../profile/data/profile_repository.dart';
@@ -32,7 +34,10 @@ class HomeScreen extends ConsumerWidget {
     final loading = !mealsAsync.hasValue && !mealsAsync.hasError || !workoutsAsync.hasValue && !workoutsAsync.hasError;
     final meals = mealsAsync.value ?? [];
     final workouts = workoutsAsync.value ?? [];
-    ref.watch(planDaysProvider); // load the plan now (kept alive), so Log workout's Today card shows at once
+    ref.watch(planDaysProvider);
+    ref.watch(healthAutoSyncProvider); // Health Connect sync once per app launch (D-091)
+    final water = (ref.watch(todayWaterProvider).value ?? []).fold<int>(0, (a, e) => a + e.ml);
+    final night = ref.watch(lastNightProvider).value; // load the plan now (kept alive), so Log workout's Today card shows at once
     // Newest first, 5 in total across meals and workouts.
     final recent = <(DateTime, Widget)>[
       for (final m in meals) (m.eatenAt, _MealTile(meal: m)),
@@ -47,7 +52,7 @@ class HomeScreen extends ConsumerWidget {
         20,
         bottomInset,
       ),
-      children: staggered([
+      children: staggered(once: 'home', [
         Row(
           children: [
             Expanded(
@@ -76,7 +81,7 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Avatar(name: name, size: 48, onTap: () => context.push('/profile'), semanticLabel: 'Profile'),
+            Avatar(name: name, size: 48, image: _photo(ref), onTap: () => context.push('/profile'), semanticLabel: 'Profile'),
           ],
         ),
         const SizedBox(height: 20),
@@ -125,15 +130,15 @@ class HomeScreen extends ConsumerWidget {
                       onGradient: true,
                       icon: Icons.water_drop_outlined,
                       label: 'Water',
-                      value: '0 L',
+                      value: litres(water),
                       sub: 'of ${t == null ? '—' : litres(t.waterMl)}',
                     ),
                     const SizedBox(width: 10),
-                    const MiniTile(
+                    MiniTile(
                       onGradient: true,
                       icon: Icons.bedtime_outlined,
                       label: 'Sleep',
-                      value: '—',
+                      value: night == null ? '—' : '${night.length.inHours}h ${night.length.inMinutes % 60}m',
                       sub: 'last night',
                     ),
                   ],
@@ -318,4 +323,9 @@ class _WorkoutTile extends ConsumerWidget {
       ),
     );
   }
+}
+
+ImageProvider? _photo(WidgetRef ref) {
+  final b = ref.watch(avatarImageProvider).value;
+  return b == null ? null : MemoryImage(b);
 }

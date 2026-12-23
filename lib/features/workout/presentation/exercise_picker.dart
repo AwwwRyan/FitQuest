@@ -145,7 +145,7 @@ class ExercisePickerSheetState extends State<ExercisePickerSheet> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: on ? Q.lavender : Colors.transparent,
-                border: Border.all(color: on ? Q.lavender : Colors.white.withValues(alpha: 0.4), width: 1.5),
+                border: Border.all(color: on ? Q.lavender : Q.white40, width: 1.5),
               ),
               child: on ? const Icon(Icons.check, size: 18, color: Q.bg) : null,
             ),

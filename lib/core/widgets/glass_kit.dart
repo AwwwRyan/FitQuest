@@ -68,7 +68,7 @@ class GlassChip extends StatelessWidget {
                             ),
                             const SizedBox(width: 6),
                           ],
-                          Text(label, style: style),
+                          Flexible(child: Text(label, style: style, maxLines: 1, overflow: TextOverflow.ellipsis)), // large text never overflows
                         ],
                       ),
                     ),
@@ -148,7 +148,7 @@ class GlassIconButton extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             gradient: _gloss,
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.55)),
+                            border: Border.all(color: Q.white55),
                             boxShadow: [BoxShadow(color: Q.lavender.withValues(alpha: 0.35), blurRadius: 22, offset: const Offset(0, 8))],
                           ),
                           child: Center(child: glyph),
@@ -259,8 +259,8 @@ class GlassCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: r,
-        color: Colors.white.withValues(alpha: 0.06),
-        border: Border.all(color: highlight ? Q.lavender.withValues(alpha: 0.6) : Colors.white.withValues(alpha: 0.14)),
+        color: Q.white6,
+        border: Border.all(color: highlight ? Q.lavender.withValues(alpha: 0.6) : Q.white14),
       ),
       child: Stack(
         children: [
@@ -295,6 +295,8 @@ class GlassPanel extends StatelessWidget {
 /// Modal bottom sheet on glass, with a grab handle; follows the keyboard.
 Future<T?> showGlassSheet<T>(BuildContext context, {required WidgetBuilder builder}) => showModalBottomSheet<T>(
   context: context,
+  // Root navigator, so the shell's floating nav bar never covers the sheet's buttons.
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   backgroundColor: Colors.transparent,
@@ -315,7 +317,7 @@ Future<T?> showGlassSheet<T>(BuildContext context, {required WidgetBuilder build
                 margin: const EdgeInsets.only(top: 10, bottom: 4),
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: Q.white30, borderRadius: BorderRadius.circular(2)),
               ),
             ),
             Flexible(child: builder(c)),
@@ -434,7 +436,9 @@ Future<bool?> showGlassChoice(
 }
 
 /// Floating glass toast at the bottom. Pass the messenger when the screen may be closing.
-void showGlassToast(ScaffoldMessengerState messenger, String message, {IconData icon = Icons.check_circle_outline}) {
+/// [action] adds one text button (e.g. Undo, D-087); tapping it closes the toast.
+void showGlassToast(ScaffoldMessengerState messenger, String message,
+    {IconData icon = Icons.check_circle_outline, String? action, VoidCallback? onAction}) {
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -444,7 +448,8 @@ void showGlassToast(ScaffoldMessengerState messenger, String message, {IconData 
         padding: EdgeInsets.zero,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, Q.navClearance), // above the floating nav and save bars
-        duration: const Duration(seconds: 4),
+        // TalkBack users need longer to reach an action (Android's own toasts do the same).
+        duration: Duration(seconds: (action == null ? 4 : 6) * (MediaQuery.of(messenger.context).accessibleNavigation ? 2 : 1)),
         content: GlassPanel(
           borderRadius: BorderRadius.circular(20),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -457,9 +462,70 @@ void showGlassToast(ScaffoldMessengerState messenger, String message, {IconData 
                   builder: (c) => Text(message, style: Theme.of(c).textTheme.bodyLarge?.copyWith(color: Q.text)),
                 ),
               ),
+              if (action != null)
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: Q.lavender, minimumSize: const Size(48, 48)),
+                  onPressed: () {
+                    messenger.hideCurrentSnackBar();
+                    onAction?.call();
+                  },
+                  child: Text(action),
+                ),
             ],
           ),
         ),
       ),
     );
+}
+
+/// A value between minus and plus glass buttons; tapping the value opens typing. "—" = not set.
+class GlassStepper extends StatelessWidget {
+  const GlassStepper({super.key, required this.value, required this.unit, required this.what, required this.onMinus, required this.onPlus, this.onTap});
+  final String value, unit, what;
+  final VoidCallback? onMinus, onPlus;
+  final VoidCallback? onTap; // null: the value can't be typed
+
+  Widget _btn(IconData icon, String tip, VoidCallback? f) => GlassIconButton(
+    icon: icon,
+    size: 36,
+    tooltip: tip,
+    onPressed: f == null
+        ? null
+        : () {
+            HapticFeedback.selectionClick();
+            f();
+          },
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Row(children: [
+      _btn(Icons.remove, 'Decrease $what', onMinus),
+      Expanded(
+        child: Semantics(
+          button: true,
+          liveRegion: true,
+          label: '${value == '—' ? 'Not set' : '$value $unit'}, $what.${onTap == null ? '' : ' Tap to type.'}',
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                AnimatedSwitcher(
+                  duration: reducedMotion(context) ? Duration.zero : const Duration(milliseconds: 160),
+                  transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: 0.85, end: 1.0).animate(a), child: c)),
+                  child: Text(value, key: ValueKey(value), style: text.titleMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                ),
+                Text(unit, style: text.labelSmall?.copyWith(color: Q.textSecondary)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+      _btn(Icons.add, 'Increase $what', onPlus),
+    ]);
+  }
 }

@@ -48,7 +48,7 @@ final class PhotoPickerProvider
   }
 }
 
-String _$photoPickerHash() => r'2fffb4503a5205807fcf6a90ec3a81d7dda388c7';
+String _$photoPickerHash() => r'4d5b67295720c65db2c488af857665fbf22f44ed';
 
 @ProviderFor(foodRepository)
 final foodRepositoryProvider = FoodRepositoryProvider._();
