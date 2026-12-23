@@ -305,6 +305,8 @@ egm review of D-068..D-071 (2026-12-23), all applied:
 - [CLAUDE-CODE] `RateLimitError` (a `ProviderError`, so the read is refunded). `route()` gives text-on-OpenAI a Gemini fallback when `GEMINI_API_KEY` is set; `askValidated` moves to the fallback on any provider failure, never retries a rate-limited provider at once (that only spends the limit), and returns the route that answered, so `ai.provider` / `ai.model` are stored truthfully. Photos have no second vision provider. When every provider is rate-limited the function answers `503 busy` with "Lots of people are logging right now. Try again in a minute."
 - Before the public launch (Phase 8): pay-as-you-go tiers on both providers, with a monthly spending cap in each dashboard. Alternatives: a server-side queue (adds latency and infrastructure), per-user client throttling (does not help across users).
 
+- [CLAUDE-CODE] Security review fix (2026-12-23): the OpenAI adapter now blames errors like Gemini's. 429 = rate limit; 5xx, 401, 403 and 404 (wrong model name) = provider, refunded and sent to the fallback; other 4xx = the input was refused, no refund and no fallback. Logs carry only the status and the provider's short error code, never the reply body (it held the provider account id).
+
 ## D-085 The + keeps the Workout / Food fan-out [USER]
 Confirmed by the user on 2026-12-23, closing the open point under D-049. DESIGN_SPEC's "+ opens Log workout" is superseded by D-049. Trade-off: one more tap to log a workout, in exchange for one entry point for both.
 

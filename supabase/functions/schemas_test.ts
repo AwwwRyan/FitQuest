@@ -131,7 +131,7 @@ Deno.test("askValidated: refundable only when no attempt got a reply; input reje
 });
 
 Deno.test("route: text goes to OpenAI when its key is set, photos always to Gemini", async () => {
-  const { route, askOpenAI, ProviderError } = await import("./_shared/ai.ts");
+  const { route, askOpenAI, ProviderError, RejectedError } = await import("./_shared/ai.ts");
   Deno.env.delete("OPENAI_API_KEY");
   assertEquals(route("workout", false).provider, "gemini");
   Deno.env.set("OPENAI_API_KEY", "k");
@@ -150,10 +150,16 @@ Deno.test("route: text goes to OpenAI when its key is set, photos always to Gemi
     assertEquals(await askOpenAI("gpt-oss-20b", "sys", [{ type: "text", text: "hi" }], 100), "{}");
     assertEquals(url, "https://example.test/v1/chat/completions");
     assertEquals(sent.reasoning_effort, "low");
-    globalThis.fetch = (() => Promise.resolve(new Response("bad", { status: 400 }))) as typeof fetch;
-    let err: unknown;
-    try { await askOpenAI("m", "s", [{ type: "text", text: "x" }], 10); } catch (e) { err = e; }
+    const fail = async (status: number, body: string) => {
+      globalThis.fetch = (() => Promise.resolve(new Response(body, { status }))) as typeof fetch;
+      try { await askOpenAI("m", "s", [{ type: "text", text: "x" }], 10); } catch (e) { return e as Error; }
+      throw new Error("expected a failure");
+    };
+    let err = await fail(404, '{"error":{"code":"model_not_found","message":"org_123 secret detail"}}');
     assertEquals(err instanceof ProviderError, true); // a config problem must refund the user's read
+    assertEquals(err.message, "AI provider returned 404 (model_not_found)"); // no body text in logs
+    err = await fail(400, "bad");
+    assertEquals(err instanceof RejectedError, true); // the input was refused: no refund, no fallback
   } finally {
     globalThis.fetch = real;
     Deno.env.delete("OPENAI_API_KEY");

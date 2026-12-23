@@ -49,7 +49,12 @@ export async function askOpenAI(model: string, system: string, content: Block[],
     throw new ProviderError(`AI request failed: ${e instanceof Error ? e.message : e}`);
   });
   if (!res.ok) {
-    throw new (res.status === 429 ? RateLimitError : ProviderError)(`AI provider returned ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    // Same blame split as Gemini; 404 = wrong model name (our config). Only the status and the provider's
+    // short error code are logged: the body can carry account ids or echo the user's text.
+    const code = await res.json().then((b) => b?.error?.code, () => undefined);
+    const msg = `AI provider returned ${res.status}${typeof code === "string" ? ` (${code.slice(0, 40)})` : ""}`;
+    const ours = res.status === 429 || res.status >= 500 || [401, 403, 404].includes(res.status);
+    throw new (res.status === 429 ? RateLimitError : ours ? ProviderError : RejectedError)(msg);
   }
   const body = await res.json();
   const text = body.choices?.[0]?.message?.content;
