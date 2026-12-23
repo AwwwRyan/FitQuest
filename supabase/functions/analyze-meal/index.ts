@@ -1,5 +1,5 @@
 // POST { photo_path?: string, note?: string } -> { items, assumptions, ai: { provider, model, raw } }
-import { askValidated, MEAL_MODEL } from "../_shared/ai.ts";
+import { askValidated, MEAL_MODEL, ProviderError } from "../_shared/ai.ts";
 import { admin, authenticate, fail, json, limitReached, readJson, refundQuota, takeQuota } from "../_shared/http.ts";
 import { MEAL_SYSTEM } from "../_shared/prompts.ts";
 import { validateMeal } from "../_shared/schemas.ts";
@@ -45,13 +45,14 @@ Deno.serve(async (req) => {
   try {
     const { value, raw } = await askValidated(model, MEAL_SYSTEM, content, 4096, validateMeal);
     if (value.items.length === 0) {
-      await refundQuota(db, user.id, "meal");
+      // No refund: junk input must not be free to retry.
       return fail(422, "no_food", "We couldn't find any food. Try another photo or describe the meal.");
     }
     return json({ ...value, ai: { provider: "gemini", model, raw } });
   } catch (e) {
     console.error("analyze-meal failed", e instanceof Error ? e.message : e);
-    await refundQuota(db, user.id, "meal");
+    // Only a provider or network failure is not the user's doing; bad output still costs a unit.
+    if (e instanceof ProviderError) await refundQuota(db, user.id, "meal");
     return fail(502, "ai_failed", "We couldn't analyse that meal. Your photo is saved; try again or enter it by hand.");
   }
 });

@@ -188,3 +188,6 @@ Only food and workout tables, quota, storage and the delete function. Water, sle
 
 ## D-063 AI provider is Google Gemini (free tier) [USER]
 The user does not want to buy API credits, and the Claude API has no free tier, so D-061's Anthropic choice is replaced (2026-12-23). Functions call Gemini's `generateContent` REST API with `GEMINI_API_KEY`, JSON output mode, a base64 JPEG as `inline_data`. Defaults: `MEAL_MODEL` = `gemini-3-flash-preview` (vision), `WORKOUT_MODEL` = `gemini-3.1-flash-lite`, both named in Google's docs as having a free tier; both are secrets, since preview and free-tier names change. Prompts, validators, quotas, storage and the migration are unchanged. Trade-off: on the free tier Google states content may be used to improve its products (meal photos and workout notes go to Google), so the privacy policy must say so and moving to the paid tier is the fix (Phase 8, legal check). Alternatives: Groq or OpenRouter free models (less predictable limits and vision quality), paying for Claude.
+
+## D-064 Quota hardening after the security review [CLAUDE-CODE]
+Quota day is the UTC date, not the editable profile time zone. A unit is refunded only when the AI provider or network fails, never for "no food", "no workout" or bad output, so junk requests cannot be retried for free. Supersedes the quota-day and refund wording in D-061/D-062.

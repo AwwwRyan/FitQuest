@@ -2,6 +2,9 @@
 // shortcut: Gemini only (D-063). Add an adapter here if the provider changes again.
 export type Block = { type: "text"; text: string } | { type: "image"; data: string }; // image = base64 JPEG
 
+/** The provider or network failed (not the user's input): the only case where a quota unit is refunded. */
+export class ProviderError extends Error {}
+
 export const MEAL_MODEL = () => Deno.env.get("MEAL_MODEL") ?? "gemini-3-flash-preview";
 export const WORKOUT_MODEL = () => Deno.env.get("WORKOUT_MODEL") ?? "gemini-3.1-flash-lite";
 
@@ -23,8 +26,10 @@ export async function askGemini(model: string, system: string, content: Block[],
       generationConfig: { responseMimeType: "application/json", maxOutputTokens: maxTokens },
     }),
     signal: AbortSignal.timeout(45_000),
+  }).catch((e) => {
+    throw new ProviderError(`AI request failed: ${e instanceof Error ? e.message : e}`);
   });
-  if (!res.ok) throw new Error(`AI provider returned ${res.status}`);
+  if (!res.ok) throw new ProviderError(`AI provider returned ${res.status}`);
   const body = await res.json();
   const parts: { text?: string; thought?: boolean }[] = body.candidates?.[0]?.content?.parts ?? [];
   const text = parts.filter((p) => !p.thought && typeof p.text === "string").map((p) => p.text).join("");

@@ -4,7 +4,7 @@ All AI runs in Supabase Edge Functions (`supabase/functions/`), never on the dev
 
 Errors: `{ "error": { "code", "message" } }` with a friendly `message` the app can show. Request bodies over 8 KB are rejected. Codes: `unauthorized` 401, `server_error` 500, `bad_request` 400, `rate_limited` 429, `no_food` / `no_workout` 422, `ai_failed` 502, `delete_failed` 500.
 
-Limits per user per local day (D-019): 30 meal analyses, 50 workout parses, 5 summaries. A unit is taken before the AI is called (so parallel requests can't all pass) and given back if the provider fails or finds nothing (`refund_ai_quota`). The in-function retry costs one unit.
+Limits per user per day (D-019): 30 meal analyses, 50 workout parses, 5 summaries. A unit is taken before the AI is called (so parallel requests can't all pass) and given back only if the AI provider or the network fails (`refund_ai_quota`). Bad model output, "no food" and "no workout" keep the unit, so junk input is never free to retry. The day is the UTC date. The in-function retry costs one unit.
 
 ## `analyze-meal`
 Request `{ "photo_path"?: "{uid}/{uuid}.jpg", "note"?: string <= 500 }` (at least one). The photo must already be in the `meal-photos` bucket, in the caller's folder. Response `{ items: MealItem[], assumptions: string[], ai: { provider, model, raw } }`. Output is validated (`_shared/schemas.ts`): numbers within the same bounds as the table, one retry on bad output, then `ai_failed`. No food found gives `no_food`. Model: `MEAL_MODEL` secret, default `gemini-3-flash-preview`.

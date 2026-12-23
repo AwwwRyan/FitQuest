@@ -55,3 +55,25 @@ Deno.test("askGemini sends the key and image, and ignores thought parts", async 
     globalThis.fetch = real;
   }
 });
+
+Deno.test("provider failures are ProviderError (refundable), bad output is not", async () => {
+  Deno.env.set("GEMINI_API_KEY", "test-key");
+  const real = globalThis.fetch;
+  globalThis.fetch = (() => Promise.resolve(new Response("nope", { status: 503 }))) as typeof fetch;
+  try {
+    const { askGemini, ProviderError, parseJsonObject } = await import("./_shared/ai.ts");
+    try {
+      await askGemini("m", "s", [{ type: "text", text: "x" }], 10);
+      throw new Error("should have thrown");
+    } catch (e) {
+      assertEquals(e instanceof ProviderError, true);
+    }
+    try {
+      parseJsonObject("garbage");
+    } catch (e) {
+      assertEquals(e instanceof ProviderError, false);
+    }
+  } finally {
+    globalThis.fetch = real;
+  }
+});

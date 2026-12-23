@@ -1,5 +1,5 @@
 // POST { text: string } -> { title, entries, ai: { provider, model } }
-import { askValidated, WORKOUT_MODEL } from "../_shared/ai.ts";
+import { askValidated, ProviderError, WORKOUT_MODEL } from "../_shared/ai.ts";
 import { admin, authenticate, fail, json, limitReached, readJson, refundQuota, takeQuota } from "../_shared/http.ts";
 import { WORKOUT_SYSTEM } from "../_shared/prompts.ts";
 import { validateWorkout } from "../_shared/schemas.ts";
@@ -29,13 +29,14 @@ Deno.serve(async (req) => {
       model, WORKOUT_SYSTEM, [{ type: "text", text: `Workout description:\n${text}` }], 4096, validateWorkout,
     );
     if (value.entries.length === 0) {
-      await refundQuota(db, user.id, "workout");
+      // No refund: junk input must not be free to retry.
       return fail(422, "no_workout", "That doesn't look like a workout. Try listing exercises, sets and reps.");
     }
     return json({ ...value, ai: { provider: "gemini", model } });
   } catch (e) {
     console.error("parse-workout failed", e instanceof Error ? e.message : e);
-    await refundQuota(db, user.id, "workout");
+    // Only a provider or network failure is not the user's doing; bad output still costs a unit.
+    if (e instanceof ProviderError) await refundQuota(db, user.id, "workout");
     return fail(502, "ai_failed", "We couldn't read that workout. Try again or add it by hand.");
   }
 });
