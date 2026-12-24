@@ -29,14 +29,14 @@ final _profile = Profile(
 );
 
 Targets _targets() => calculateTargets(
-      sex: Sex.male,
-      dateOfBirth: DateTime(1995, 6, 15),
-      today: todayIn('Asia/Kolkata'),
-      heightCm: 175,
-      weightKg: 75,
-      activity: ActivityLevel.moderate,
-      goal: Goal.maintain,
-    );
+  sex: Sex.male,
+  dateOfBirth: DateTime(1995, 6, 15),
+  today: todayIn('Asia/Kolkata'),
+  heightCm: 175,
+  weightKg: 75,
+  activity: ActivityLevel.moderate,
+  goal: Goal.maintain,
+);
 
 final _overrides = [
   authSessionProvider.overrideWith((ref) => Stream.value(null)),
@@ -57,21 +57,38 @@ Future<Widget> _app(Widget home) async {
 }
 
 Widget _shellApp() {
-  final router = GoRouter(initialLocation: '/home', routes: [
-    GoRoute(path: '/log-workout', builder: (_, _) => const Scaffold(body: Text('workout screen'))),
-    GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
-    GoRoute(path: '/log-food', builder: (_, _) => const Scaffold(body: Text('food screen'))),
-    StatefulShellRoute(
-      builder: (_, _, shell) => AppShell(shell: shell),
-      navigatorContainerBuilder: tabContainer,
-      branches: [
-        StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())]),
-        StatefulShellBranch(routes: [GoRoute(path: '/body', builder: (_, _) => const BodyScreen())]),
-        StatefulShellBranch(routes: [GoRoute(path: '/quests', builder: (_, _) => const QuestsScreen())]),
-        StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (_, _) => const ProgressScreen())]),
-      ],
-    ),
-  ]);
+  final router = GoRouter(
+    initialLocation: '/home',
+    routes: [
+      GoRoute(
+        path: '/log-workout',
+        builder: (_, _) => const Scaffold(body: Text('workout screen')),
+      ),
+      GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+      GoRoute(
+        path: '/log-food',
+        builder: (_, _) => const Scaffold(body: Text('food screen')),
+      ),
+      StatefulShellRoute(
+        builder: (_, _, shell) => AppShell(shell: shell),
+        navigatorContainerBuilder: tabContainer,
+        branches: [
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/body', builder: (_, _) => const BodyScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/quests', builder: (_, _) => const QuestsScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/progress', builder: (_, _) => const ProgressScreen())],
+          ),
+        ],
+      ),
+    ],
+  );
   return ProviderScope(
     overrides: _overrides,
     child: MaterialApp.router(theme: buildTheme(), routerConfig: router),
@@ -93,7 +110,7 @@ void main() {
 
     await t.tap(find.bySemanticsLabel('Quests'));
     await t.pumpAndSettle();
-    expect(find.text('0 / 3'), findsOneWidget);
+    expect(find.text('— / 3'), findsOneWidget); // signed out: no game state
 
     await t.tap(find.bySemanticsLabel('Progress'));
     await t.pumpAndSettle();
@@ -179,6 +196,6 @@ void main() {
   });
 
   test('quest reset countdown counts days to Monday', () {
-    expect(resetCountdown('Asia/Kolkata'), matches(RegExp(r'^Resets (tomorrow|in \d days)$')));
+    expect(resetCountdown('Asia/Kolkata'), matches(RegExp(r'^new set in (\d+d \d+h|\d+h \d+m|\d+m)$')));
   });
 }

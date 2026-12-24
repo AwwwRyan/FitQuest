@@ -13,6 +13,8 @@ import '../../body/data/health_sync.dart';
 import '../../food/data/food_repository.dart';
 import '../../food/domain/meal.dart';
 import '../../profile/data/profile_repository.dart';
+import '../../quests/data/quest_repository.dart';
+import '../../quests/presentation/quests_screen.dart';
 import '../../workout/presentation/exercise_icon.dart';
 import '../../workout/domain/exercises.dart';
 import '../../workout/data/workout_repository.dart';
@@ -36,6 +38,7 @@ class HomeScreen extends ConsumerWidget {
     final workouts = workoutsAsync.value ?? [];
     ref.watch(planDaysProvider);
     ref.watch(healthAutoSyncProvider); // Health Connect sync once per app launch (D-091)
+    final game = ref.watch(gamificationProvider);
     final water = (ref.watch(todayWaterProvider).value ?? []).fold<int>(0, (a, e) => a + e.ml);
     final night = ref.watch(lastNightProvider).value; // load the plan now (kept alive), so Log workout's Today card shows at once
     // Newest first, 5 in total across meals and workouts.
@@ -61,24 +64,11 @@ class HomeScreen extends ConsumerWidget {
                 style: text.headlineMedium,
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Q.raised,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.local_fire_department,
-                    size: 18,
-                    color: Q.lavender,
-                  ),
-                  const SizedBox(width: 6),
-                  Text('0 days', style: text.labelMedium),
-                ],
-              ),
+            GlassChip(
+              label: streakLabel(game),
+              icon: Icons.local_fire_department,
+              onTap: () => context.go('/quests'),
+              semanticLabel: '${streakLabel(game)}. Open quests',
             ),
             const SizedBox(width: 8),
             Avatar(name: name, size: 48, image: _photo(ref), onTap: () => context.push('/profile'), semanticLabel: 'Profile'),
@@ -178,21 +168,7 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
         const SectionTitle('This week'),
-        SurfaceCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Weekly quests', style: text.titleMedium),
-              const SizedBox(height: 4),
-              Text(
-                'Quests are built from your last 7 days of logs. Start logging and they\'ll appear.',
-                style: text.bodyMedium?.copyWith(color: Q.textSecondary),
-              ),
-              const SizedBox(height: 14),
-              const SegmentBar(total: 4, filled: 0),
-            ],
-          ),
-        ),
+        _WeeklyQuestCard(game: game),
         const SectionTitle('Recent'),
         if (loading)
           const SkeletonList(label: 'Loading your recent logs')
@@ -328,4 +304,50 @@ class _WorkoutTile extends ConsumerWidget {
 ImageProvider? _photo(WidgetRef ref) {
   final b = ref.watch(avatarImageProvider).value;
   return b == null ? null : MemoryImage(b);
+}
+
+/// "12-day streak", "Start a streak" at 0, "—" while loading or on error.
+String streakLabel(AsyncValue<Gamification?> game) {
+  final s = game.value?.streak.current;
+  if (s == null) return '—';
+  return s == 0 ? 'Start a streak' : '$s-day streak';
+}
+
+class _WeeklyQuestCard extends StatelessWidget {
+  const _WeeklyQuestCard({required this.game});
+  final AsyncValue<Gamification?> game;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final g = game.value;
+    final next = g?.quests.where((q) => q.completedOn == null).firstOrNull;
+    final header = Row(children: [
+      Expanded(child: Text('Weekly quest', style: text.titleMedium)),
+      TextButton(onPressed: () => context.go('/quests'), child: const Text('All quests')),
+    ]);
+    if (g == null || g.quests.isEmpty) {
+      return SurfaceCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          header,
+          Text(
+            g != null && g.questsFailed ? "Couldn't load this week's quests. Open Quests to retry." : 'Getting this week\'s quests ready.',
+            style: text.bodyMedium?.copyWith(color: Q.textSecondary),
+          ),
+        ]),
+      );
+    }
+    if (next == null) {
+      return SurfaceCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          header,
+          Text('All 3 done this week. New set Monday.', style: text.bodyMedium?.copyWith(color: Q.textSecondary)),
+        ]),
+      );
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      header,
+      QuestCard(quest: next, progress: g.progress[next.slot]!, gradient: next.freeze),
+    ]);
+  }
 }

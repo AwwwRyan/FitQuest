@@ -13,14 +13,14 @@ import '../fake_food.dart';
 class _GapsRepo extends FakeWorkoutRepository {
   @override
   Future<ParsedWorkout> parse(String text) async => const ParsedWorkout(
-        title: null,
-        provider: 'gemini',
-        model: 'm',
-        entries: [
-          WorkoutEntry(kind: 'strength', exercise: 'calf raises', weightKg: 40), // no reps
-          WorkoutEntry(kind: 'strength', exercise: 'lat pulldown', reps: 10), // no weight
-        ],
-      );
+    title: null,
+    provider: 'gemini',
+    model: 'm',
+    entries: [
+      WorkoutEntry(kind: 'strength', exercise: 'calf raises', weightKg: 40), // no reps
+      WorkoutEntry(kind: 'strength', exercise: 'lat pulldown', reps: 10), // no weight
+    ],
+  );
 }
 
 void main() {
@@ -29,13 +29,20 @@ void main() {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     addTearDown(t.view.reset);
-    final c = ProviderContainer(overrides: [
-      authSessionProvider.overrideWith((ref) => Stream.value(null)),
-      workoutRepositoryProvider.overrideWithValue(_GapsRepo()),
-      planDaysProvider.overrideWith((ref) async => []),
-    ]);
+    final c = ProviderContainer(
+      overrides: [
+        authSessionProvider.overrideWith((ref) => Stream.value(null)),
+        workoutRepositoryProvider.overrideWithValue(_GapsRepo()),
+        planDaysProvider.overrideWith((ref) async => []),
+      ],
+    );
     addTearDown(c.dispose);
-    await t.pumpWidget(UncontrolledProviderScope(container: c, child: MaterialApp(theme: buildTheme(), home: const LogWorkoutScreen())));
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(theme: buildTheme(), home: const LogWorkoutScreen()),
+      ),
+    );
     await t.pumpAndSettle();
     await t.tap(find.text('Describe it'));
     await t.pumpAndSettle();

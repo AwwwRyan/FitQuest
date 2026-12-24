@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:questfit/features/workout/domain/exercises.dart';
 import 'package:questfit/features/workout/domain/workout.dart';
 
-WorkoutEntry s(String ex, int reps, double kg) => WorkoutEntry(kind: 'strength', exercise: ex, reps: reps, weightKg: kg);
+WorkoutEntry s(String ex, int reps, double kg) =>
+    WorkoutEntry(kind: 'strength', exercise: ex, reps: reps, weightKg: kg);
 
 void main() {
   test('the workout prompt lists every library exercise, so the AI uses our names (D-080)', () {
@@ -27,14 +28,20 @@ void main() {
 
   test('last session sets come from the newest workout that has the exercise', () {
     final newer = Workout(id: 'b', performedAt: DateTime(2026, 12, 20), entries: [s('Squat', 5, 100)]);
-    final older = Workout(id: 'a', performedAt: DateTime(2026, 12, 10), entries: [s('squat', 8, 80), s('bench press', 8, 60), s('bench press', 6, 65)]);
+    final older = Workout(
+      id: 'a',
+      performedAt: DateTime(2026, 12, 10),
+      entries: [s('squat', 8, 80), s('bench press', 8, 60), s('bench press', 6, 65)],
+    );
     final last = lastSessionSets([newer, older]);
     expect(last['squat']!.single.weightKg, 100);
     expect(last['bench press']!.map((e) => e.weightKg), [60, 65]);
   });
 
   test('a new exercise starts from last time, or one default row', () {
-    final last = {'bench press': [s('bench press', 8, 60), s('bench press', 8, 60)]};
+    final last = {
+      'bench press': [s('bench press', 8, 60), s('bench press', 8, 60)],
+    };
     expect(startingSets('Bench Press', 'strength', last).length, 2);
     final fresh = startingSets('squat', 'strength', last).single;
     expect((fresh.reps, fresh.weightKg, fresh.valid), (8, 0.0, true));

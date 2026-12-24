@@ -207,10 +207,16 @@ class _Pill extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       color: glossy ? null : Q.lavender.withValues(alpha: 0.3),
       gradient: glossy
-          ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF5ECDCFF), Color(0xE6D4ADFC)])
+          ? const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xF5ECDCFF), Color(0xE6D4ADFC)],
+            )
           : null,
       border: Border.all(color: glossy ? Q.white55 : Q.lavender.withValues(alpha: 0.55)),
-      boxShadow: glossy ? [BoxShadow(color: Q.lavender.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8))] : null,
+      boxShadow: glossy
+          ? [BoxShadow(color: Q.lavender.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8))]
+          : null,
     ),
     child: _Highlight(BorderRadius.circular(999), glossy ? 0.8 : 0.3),
   );
@@ -259,7 +265,11 @@ class GlassNavBar extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                         color: Q.white16,
                         boxShadow: [
-                          BoxShadow(color: const Color(0xFF040828).withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 4)),
+                          BoxShadow(
+                            color: const Color(0xFF040828).withValues(alpha: 0.35),
+                            blurRadius: 14,
+                            offset: const Offset(0, 4),
+                          ),
                         ],
                       ),
                       child: _Highlight(BorderRadius.circular(999), 0.22),
@@ -289,7 +299,11 @@ class GlassNavBar extends StatelessWidget {
                                 scale: i == index ? 1.08 : 1,
                                 duration: _dur(context, pillDuration),
                                 curve: pillCurve,
-                                child: Icon(items[i].icon, size: 22, color: i == index ? Colors.white : Q.textSecondary),
+                                child: Icon(
+                                  items[i].icon,
+                                  size: 22,
+                                  color: i == index ? Colors.white : Q.textSecondary,
+                                ),
                               ),
                               const SizedBox(height: 3),
                               AnimatedDefaultTextStyle(
@@ -319,7 +333,13 @@ class GlassNavBar extends StatelessWidget {
 
 /// One option of a glass radio list: name and description, ring on the right.
 class GlassRadioTile extends StatelessWidget {
-  const GlassRadioTile({super.key, required this.title, required this.description, required this.selected, required this.onTap});
+  const GlassRadioTile({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.selected,
+    required this.onTap,
+  });
   final String title;
   final String description;
   final bool selected;
@@ -460,7 +480,11 @@ class Avatar extends StatelessWidget {
       padding: EdgeInsets.all(size > 60 ? 3 : 2),
       decoration: const BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(begin: Alignment(-0.3, -1), end: Alignment(0.3, 1), colors: [Q.lavender, Color(0xFF5C469C)]),
+        gradient: LinearGradient(
+          begin: Alignment(-0.3, -1),
+          end: Alignment(0.3, 1),
+          colors: [Q.lavender, Color(0xFF5C469C)],
+        ),
       ),
       child: DecoratedBox(
         decoration: const BoxDecoration(shape: BoxShape.circle, color: Q.raised),
@@ -478,7 +502,9 @@ class Avatar extends StatelessWidget {
                       ? Icon(Icons.person_outline, size: size * 0.5, color: Q.lavender)
                       : Text(
                           initial,
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: size * 0.38, color: Q.lavender),
+                          style: Theme.of(
+                            context,
+                          ).textTheme.headlineMedium?.copyWith(fontSize: size * 0.38, color: Q.lavender),
                         ),
                 ),
         ),
@@ -506,11 +532,19 @@ class Avatar extends StatelessWidget {
 
 /// Primary action: glossy lavender pill (DESIGN_SPEC). [busy] shows [busyLabel] with [ButtonBusy] and ignores taps.
 class GlossyButton extends StatelessWidget {
-  const GlossyButton({super.key, required this.label, required this.onPressed, this.busy = false, this.busyLabel, this.doneLabel});
+  const GlossyButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.busy = false,
+    this.busyLabel,
+    this.doneLabel,
+  });
   final String label;
   final String? busyLabel; // e.g. "Saving workout"; defaults to [label]
   final VoidCallback? onPressed;
   final bool busy;
+
   /// Non-null = the success pause (D-093 rule 1): a check and this text ("Saved") for a moment
   /// after the work finished, in the same pill, before the screen moves on.
   final String? doneLabel;
@@ -523,7 +557,11 @@ class GlossyButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: done ? doneLabel : busy ? busyLabel ?? label : label,
+      label: done
+          ? doneLabel
+          : busy
+          ? busyLabel ?? label
+          : label,
       liveRegion: busy || done,
       excludeSemantics: true,
       child: PressScale(
@@ -541,27 +579,36 @@ class GlossyButton extends StatelessWidget {
                 colors: [Color(0xF5ECDCFF), Color(0xE6D4ADFC)],
               ),
               border: Border.all(color: Q.white55),
-              boxShadow: [BoxShadow(color: Q.lavender.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8))],
+              boxShadow: [
+                BoxShadow(color: Q.lavender.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8)),
+              ],
             ),
-            foregroundDecoration: enabled || busy || done // working or confirming is not disabled: no dimming
+            foregroundDecoration:
+                enabled ||
+                    busy ||
+                    done // working or confirming is not disabled: no dimming
                 ? null
                 : BoxDecoration(borderRadius: BorderRadius.circular(999), color: Q.bg.withValues(alpha: 0.35)),
             child: AnimatedSwitcher(
               duration: reducedMotion(context) ? Duration.zero : const Duration(milliseconds: 220),
               transitionBuilder: blurSwitch,
               child: done
-                  ? Row(key: const ValueKey('done'), mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.check_rounded, color: Q.bg, size: 26),
-                      const SizedBox(width: 8),
-                      Text(doneLabel!, style: style),
-                    ])
+                  ? Row(
+                      key: const ValueKey('done'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.check_rounded, color: Q.bg, size: 26),
+                        const SizedBox(width: 8),
+                        Text(doneLabel!, style: style),
+                      ],
+                    )
                   : busy
-                      ? ButtonBusy(key: const ValueKey('busy'), label: busyLabel ?? label, style: style)
-                      : Padding(
-                          key: const ValueKey('idle'),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
-                        ),
+                  ? ButtonBusy(key: const ValueKey('busy'), label: busyLabel ?? label, style: style)
+                  : Padding(
+                      key: const ValueKey('idle'),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+                    ),
             ),
           ),
         ),

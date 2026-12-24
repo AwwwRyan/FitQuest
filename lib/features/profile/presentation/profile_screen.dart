@@ -9,6 +9,7 @@ import '../../../core/widgets/glass.dart';
 import '../../../core/widgets/glass_kit.dart';
 import '../../../core/widgets/motion.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../quests/data/quest_repository.dart';
 import '../../workout/data/workout_repository.dart';
 import '../data/profile_repository.dart';
 import '../domain/targets.dart';
@@ -49,6 +50,7 @@ class ProfileScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final p = ref.watch(profileProvider).value;
     final weight = ref.watch(latestWeightProvider).value;
+    final game = ref.watch(gamificationProvider).value;
     final t = ref.watch(targetsProvider);
     final planDays = ref.watch(planDaysProvider).value?.length ?? 0;
     final hc = ref.watch(healthStateProvider).value;
@@ -179,14 +181,13 @@ class ProfileScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Streak and badges arrive with Phase 6.
                 Row(
                   children: [
-                    const Expanded(child: _Stat('0', 'day streak', highlight: true)),
+                    Expanded(child: _Stat(game?.streak.current.toString() ?? '—', 'day streak', highlight: true)),
                     const SizedBox(width: 8),
                     Expanded(child: _Stat(ref.watch(workoutCountProvider).value?.toString() ?? '—', 'workouts')),
                     const SizedBox(width: 8),
-                    const Expanded(child: _Stat('0', 'badges')),
+                    Expanded(child: _Stat(game?.badges.length.toString() ?? '—', 'badges')),
                   ],
                 ),
                 for (final (title, rows) in sections) ...[

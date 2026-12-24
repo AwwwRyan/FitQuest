@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:questfit/features/quests/data/quest_repository.dart';
+import 'a11y_test.dart' as a11y show sampleGame, sampleProgress, samplePrs;
 import 'package:questfit/features/food/data/food_repository.dart';
 import 'package:questfit/features/workout/data/workout_repository.dart';
 import 'fake_food.dart';
@@ -20,6 +22,9 @@ import 'package:questfit/features/profile/data/profile_repository.dart';
 import 'package:questfit/features/profile/domain/profile.dart';
 import 'package:questfit/features/profile/domain/targets.dart';
 import 'package:questfit/features/profile/presentation/profile_form_screen.dart';
+import 'package:questfit/features/progress/data/progress_repository.dart';
+import 'package:questfit/features/progress/domain/progress.dart';
+import 'package:questfit/features/progress/presentation/food_over_time_screen.dart';
 import 'package:questfit/features/progress/presentation/progress_screen.dart';
 import 'package:questfit/features/quests/presentation/quests_screen.dart';
 import 'package:questfit/features/workout/presentation/log_workout_screen.dart';
@@ -138,27 +143,32 @@ void main() {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     addTearDown(t.view.reset);
-    await t.pumpWidget(MaterialApp(
-      theme: buildTheme(),
-      debugShowCheckedModeBanner: false,
-      home: const Scaffold(
-        body: Padding(
-          padding: EdgeInsets.fromLTRB(20, 60, 20, 0),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            StepLoader(
-              title: 'Analysing your meal',
-              steps: ['Uploading your photo', 'Estimating each item', 'Ready to review'],
-              step: 1,
-              phrases: ['Eyeballing the portions…'],
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        debugShowCheckedModeBanner: false,
+        home: const Scaffold(
+          body: Padding(
+            padding: EdgeInsets.fromLTRB(20, 60, 20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                StepLoader(
+                  title: 'Analysing your meal',
+                  steps: ['Uploading your photo', 'Estimating each item', 'Ready to review'],
+                  step: 1,
+                  phrases: ['Eyeballing the portions…'],
+                ),
+                SizedBox(height: 24),
+                GlossyButton(label: 'Save workout', busyLabel: 'Saving workout', busy: true, onPressed: null),
+                SizedBox(height: 24),
+                SkeletonList(label: 'Loading'),
+              ],
             ),
-            SizedBox(height: 24),
-            GlossyButton(label: 'Save workout', busyLabel: 'Saving workout', busy: true, onPressed: null),
-            SizedBox(height: 24),
-            SkeletonList(label: 'Loading'),
-          ]),
+          ),
         ),
       ),
-    ));
+    );
     await t.pump(const Duration(milliseconds: 2900 + 450)); // sweep mid-pill
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('_shots/loaders.png'));
   }, skip: !on);
@@ -183,11 +193,17 @@ void main() {
   testWidgets('shot log_today', (t) => shot(t, 'log_today', const LogWorkoutScreen(), plan: ppl), skip: !on);
   testWidgets(
     'shot log_today_started',
-    (t) => shot(t, 'log_today_started', const LogWorkoutScreen(), plan: ppl, act: () async {
-      await t.tap(find.textContaining('Start '));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Add set').first); // shows Remove set (D-077)
-    }),
+    (t) => shot(
+      t,
+      'log_today_started',
+      const LogWorkoutScreen(),
+      plan: ppl,
+      act: () async {
+        await t.tap(find.textContaining('Start '));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Add set').first); // shows Remove set (D-077)
+      },
+    ),
     skip: !on,
   );
   testWidgets(
@@ -209,9 +225,78 @@ void main() {
   );
   testWidgets(
     'shot picker_all',
-    (t) => shot(t, 'picker_all', const LogWorkoutScreen(), plan: const [], act: () => t.tap(find.text('Add exercises'))),
+    (t) =>
+        shot(t, 'picker_all', const LogWorkoutScreen(), plan: const [], act: () => t.tap(find.text('Add exercises'))),
     skip: !on,
   );
+  for (final (name, height) in [('quests_game', 2340.0), ('quests_badges', 5200.0)]) {
+    testWidgets('shot $name', (t) async {
+      t.view.physicalSize = Size(1080, height);
+      t.view.devicePixelRatio = 2.75;
+      addTearDown(t.view.reset);
+      final c = ProviderContainer(
+        overrides: [
+          authSessionProvider.overrideWith((ref) => Stream.value(null)),
+          profileProvider.overrideWith((ref) async => _p),
+          latestWeightProvider.overrideWith((ref) async => 75.0),
+          gamificationProvider.overrideWith((ref) async => a11y.sampleGame()),
+        ],
+      );
+      addTearDown(c.dispose);
+      await c.read(profileProvider.future);
+      await t.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+            theme: buildTheme(),
+            debugShowCheckedModeBanner: false,
+            home: const Scaffold(body: QuestsScreen()),
+          ),
+        ),
+      );
+      await _settleWithImages(t);
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('_shots/$name.png'));
+    }, skip: !on);
+  }
+  // Progress with sample data, one shot per range, tall enough for the whole page; plus Food over time.
+  for (final (name, range, screen) in [
+    ('progress_week', ProgressRange.week, const ProgressScreen() as Widget),
+    ('progress_3m', ProgressRange.m3, const ProgressScreen() as Widget),
+    ('progress_year', ProgressRange.year, const ProgressScreen() as Widget),
+    ('progress_food', ProgressRange.month, const FoodOverTimeScreen() as Widget),
+  ]) {
+    testWidgets('shot $name', (t) async {
+      t.view.physicalSize = const Size(1080, 6400);
+      t.view.devicePixelRatio = 2.75;
+      addTearDown(t.view.reset);
+      final c = ProviderContainer(
+        overrides: [
+          authSessionProvider.overrideWith((ref) => Stream.value(null)),
+          profileProvider.overrideWith((ref) async => _p),
+          latestWeightProvider.overrideWith((ref) async => 75.0),
+          progressProvider.overrideWith((ref, r) async => a11y.sampleProgress(r)),
+          personalRecordsProvider.overrideWith((ref) async => a11y.samplePrs),
+          progressSummaryProvider.overrideWith((ref, r) async => null),
+        ],
+      );
+      addTearDown(c.dispose);
+      await c.read(profileProvider.future);
+      await c.read(latestWeightProvider.future);
+      c.read(progressRangeSettingProvider.notifier).set(range);
+      await t.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+            theme: buildTheme(),
+            debugShowCheckedModeBanner: false,
+            home: Scaffold(body: screen),
+          ),
+        ),
+      );
+      await _settleWithImages(t);
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('_shots/$name.png'));
+    }, skip: !on);
+  }
   for (final tab in ['home', 'body', 'quests', 'progress']) {
     testWidgets('shot $tab', (t) async {
       t.view.physicalSize = const Size(1080, 2340);

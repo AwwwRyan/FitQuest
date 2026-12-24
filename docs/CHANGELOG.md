@@ -70,3 +70,28 @@
 - Audit fixes (D-096): weight scale, contrast, TalkBack live errors, rested captions, Activity 0 state, longer toasts with TalkBack, `Q.white*` tint tokens app-wide, navy fade behind the status bar on every screen.
 - Bugs fixed on the phone: sheets hidden under the floating nav bar (now on the root navigator), water toast delay, DST week grouping, Done on an unchanged time counted as an edit, Health Connect sync rerunning on every profile change.
 - Tests: 103 passing (17 skipped), `dart analyze` clean.
+
+### Phase 7 (in progress, 2026-12-23)
+- Spec egm-reviewed; fixes and the Health Connect sleep answer in D-105.
+- Migration `20261227000000_phase7_summaries.sql`: `summaries`, RLS on, written by the service role only.
+- Edge Function `progress-summary`: numbers-only aggregate per period (no average calories, no steps), hash of the whole message for reuse, 3 insights. Shared period cases with the app. Deno tests (5).
+- `weekly-quests`: step numbers no longer reach the AI (D-105).
+- App: Progress screen (header week strip, range control, 4 tiles with changes, workout-days card in 3 views with Share as an image via `share_plus` 13.3.1, workouts bars, AI summary with the D-105 note, personal records) and Food over time screen (`/progress/food`). Progress refreshes after midnight on resume.
+- Review fixes (/ponytail-review): range switches keep the last data on screen instead of a skeleton; the AI summary no longer uses a disposed widget's `ref`; PR records share gamification's cached history fold; summary date in the profile zone; handlers moved to `handler.ts` (clients and AI passed in) with handler tests.
+- Audit fixes (impeccable): today's ring stays visible on a filled day (white on lavender); Share uses Android's share icon; personal records get Retry on a failed load.
+- Phone-test fixes: Supabase's Dart `order()` sorts newest-first by default, so every "oldest first" query (weights, workout history, quests, meals, plan days) came back reversed; the Weight tile showed a different latest value per range and PR/badge rules walked history backwards. All `order()` calls now say `ascending: true`, with a test that fails on any call that doesn't. Home quest card no longer shows "Couldn't load" while the first weekly-quests call is still running (one shared generate job per week).
+- Range switches on Progress were slow (3 `day_totals` calls and every weight on each tap, and the old range was dropped): Progress now loads every range's days once when it opens and each range is cut from that, so a tap makes no network call.
+- Week no longer shows the Workout days card (it showed this month under a "this week" header); Month keeps the calendar (D-106).
+- 3M, 6M and Year show small month calendars with month names instead of the 12-week and year dot grids; 3M and 6M no longer show the same thing (D-107).
+- Dev: `supabase/dev/seed_dummy.sql` adds about 13 months of marked test history; `clear_dummy.sql` removes it (SETUP.md 11).
+- Bars: a value just under the dashed target line was crossed by it; it is now written inside the top of its bar (navy on lavender).
+- Progress tiles: one short line each and one "Changes vs …" note under them (D-108); the protein count now reads days with meals of the finished days (it read "n of n").
+- Review fixes: Weight says what its change starts from; the note shows only with period comparisons; tiles' screen-reader labels carry the comparison; the order-direction test also catches double quotes.
+- Tests: 154 passing (23 skipped), `dart analyze` clean; Deno 34 passing.
+
+### Phase 6 (in progress, 2026-12-23)
+- Spec for streaks, weekly quests and badges (D-100..D-103), egm-reviewed twice plus a badge design pass; review fixes in D-102.
+- Migration `20261226000000_phase6_quests_badges.sql`: `quests` (insert by the function only; `completed_on` write-once), `badges` (sticky), quota kind `quests`, read-only `log_days`, `day_totals`, `qf_user_zone`. Grants start from `revoke all`.
+- Edge Function `weekly-quests`: candidates from the user's own totals, AI picks 3 and writes the reason, random fallback with template reasons, rewards (1 freeze + 2 badges). Deno tests for the rules (12).
+- App: streak replay with automatic freezes, quest progress and completion, PR/running fold over history, 28 badge rules, emblems in 6 shapes (D-103), Quests screen, Home streak chip and quest card, Profile streak and badge stats, one combined toast for new quests/badges/freezes.
+- Tests: 23 rule tests, 7 Quests widget tests, a11y on the Quests screen with sample data.

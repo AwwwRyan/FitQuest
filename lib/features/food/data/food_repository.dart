@@ -29,10 +29,10 @@ class FoodRepository {
   /// Photo + note go through the Edge Function (D-018); the photo must be uploaded first.
   Future<AiMeal> analyze({String? photoPath, String? note}) async {
     try {
-      final r = await _c.functions.invoke('analyze-meal', body: {
-        'photo_path': ?photoPath,
-        if (note?.trim() case final n? when n.isNotEmpty) 'note': n,
-      });
+      final r = await _c.functions.invoke(
+        'analyze-meal',
+        body: {'photo_path': ?photoPath, if (note?.trim() case final n? when n.isNotEmpty) 'note': n},
+      );
       final d = r.data as Map<String, dynamic>;
       final ai = d['ai'] as Map<String, dynamic>;
       return AiMeal(
@@ -71,9 +71,7 @@ class FoodRepository {
     });
     try {
       await _c.from('meal_items').delete().eq('meal_id', m.id);
-      await _c.from('meal_items').insert([
-        for (var i = 0; i < m.items.length; i++) m.items[i].toRow(m.id, userId, i),
-      ]);
+      await _c.from('meal_items').insert([for (var i = 0; i < m.items.length; i++) m.items[i].toRow(m.id, userId, i)]);
     } catch (_) {
       try {
         await _c.from('meals').delete().eq('id', m.id);
@@ -89,7 +87,7 @@ class FoodRepository {
         .eq('user_id', userId)
         .gte('eaten_at', from.toUtc().toIso8601String())
         .lt('eaten_at', to.toUtc().toIso8601String())
-        .order('eaten_at');
+        .order('eaten_at', ascending: true);
     return rows.map(Meal.fromRow).toList();
   }
 
@@ -127,7 +125,8 @@ Object? _rawJson(String raw) {
 typedef PhotoPicker = Future<Uint8List?> Function({required bool camera});
 
 @Riverpod(keepAlive: true)
-PhotoPicker photoPicker(Ref ref) => ({required bool camera}) => pickAndCompress(camera: camera);
+PhotoPicker photoPicker(Ref ref) =>
+    ({required bool camera}) => pickAndCompress(camera: camera);
 
 @Riverpod(keepAlive: true)
 FoodRepository foodRepository(Ref ref) => FoodRepository(ref.watch(supabaseProvider));

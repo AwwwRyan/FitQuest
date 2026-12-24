@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../features/quests/presentation/game_listener.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/body/presentation/body_screen.dart';
@@ -10,6 +11,7 @@ import '../features/home/presentation/home_screen.dart';
 import '../features/profile/data/profile_repository.dart';
 import '../features/profile/presentation/profile_form_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
+import '../features/progress/presentation/food_over_time_screen.dart';
 import '../features/progress/presentation/progress_screen.dart';
 import '../features/quests/presentation/quests_screen.dart';
 import '../features/workout/domain/workout.dart' show WorkoutPrefill;
@@ -24,39 +26,42 @@ part 'router.g.dart';
 
 /// Screens opened from the + rise from the bottom and fade in, like the fan-out they come from.
 CustomTransitionPage<void> _rise(GoRouterState state, Widget child) => CustomTransitionPage<void>(
-      key: state.pageKey,
-      child: child,
-      transitionDuration: const Duration(milliseconds: 380),
-      reverseTransitionDuration: const Duration(milliseconds: 280),
-      transitionsBuilder: (context, animation, _, child) {
-        if (reducedMotion(context)) return child;
-        final t = CurvedAnimation(parent: animation, curve: motionCurve, reverseCurve: Curves.easeInCubic);
-        return FadeTransition(
-          opacity: t,
-          child: SlideTransition(
-            position: Tween(begin: const Offset(0, 0.06), end: Offset.zero).animate(t),
-            child: child,
-          ),
-        );
-      },
+  key: state.pageKey,
+  child: child,
+  transitionDuration: const Duration(milliseconds: 380),
+  reverseTransitionDuration: const Duration(milliseconds: 280),
+  transitionsBuilder: (context, animation, _, child) {
+    if (reducedMotion(context)) return child;
+    final t = CurvedAnimation(parent: animation, curve: motionCurve, reverseCurve: Curves.easeInCubic);
+    return FadeTransition(
+      opacity: t,
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0, 0.06), end: Offset.zero).animate(t),
+        child: child,
+      ),
     );
+  },
+);
 
 /// Shown until the session, profile and weight have loaded, so Home never opens empty.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Q.bg,
-        body: Center(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: reducedMotion(context) ? 1 : 0, end: 1),
-            duration: const Duration(milliseconds: 600),
-            curve: motionCurve,
-            builder: (_, v, child) => Opacity(opacity: v, child: Transform.scale(scale: 0.92 + 0.08 * v, child: child)),
-            child: const LogoLockup(),
-          ),
+    backgroundColor: Q.bg,
+    body: Center(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: reducedMotion(context) ? 1 : 0, end: 1),
+        duration: const Duration(milliseconds: 600),
+        curve: motionCurve,
+        builder: (_, v, child) => Opacity(
+          opacity: v,
+          child: Transform.scale(scale: 0.92 + 0.08 * v, child: child),
         ),
-      );
+        child: const LogoLockup(),
+      ),
+    ),
+  );
 }
 
 @Riverpod(keepAlive: true)
@@ -97,17 +102,29 @@ GoRouter router(Ref ref) {
         pageBuilder: (_, s) => _rise(s, const ProfileScreen()),
         routes: [GoRoute(path: 'edit', pageBuilder: (_, s) => _rise(s, const ProfileFormScreen(editing: true)))],
       ),
-      GoRoute(path: '/log-workout', pageBuilder: (_, s) => _rise(s, LogWorkoutScreen(prefill: s.extra as WorkoutPrefill?))),
+      GoRoute(
+        path: '/log-workout',
+        pageBuilder: (_, s) => _rise(s, LogWorkoutScreen(prefill: s.extra as WorkoutPrefill?)),
+      ),
       GoRoute(path: '/plan', pageBuilder: (_, s) => _rise(s, const PlanScreen())),
+      GoRoute(path: '/progress/food', pageBuilder: (_, s) => _rise(s, const FoodOverTimeScreen())),
       GoRoute(path: '/log-food', pageBuilder: (_, s) => _rise(s, const LogFoodScreen())),
       StatefulShellRoute(
-        builder: (_, _, shell) => AppShell(shell: shell),
+        builder: (_, _, shell) => GameListener(child: AppShell(shell: shell)),
         navigatorContainerBuilder: tabContainer,
         branches: [
-          StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/body', builder: (_, _) => const BodyScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/quests', builder: (_, _) => const QuestsScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (_, _) => const ProgressScreen())]),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/body', builder: (_, _) => const BodyScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/quests', builder: (_, _) => const QuestsScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/progress', builder: (_, _) => const ProgressScreen())],
+          ),
         ],
       ),
     ],

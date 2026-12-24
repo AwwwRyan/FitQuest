@@ -80,3 +80,14 @@
 - `Q.white*` tokens cover fixed tints; computed tints (glass fill strength, the shimmer gradient) still build `Colors.white` with a variable alpha on purpose.
 - The `delete-account` change that also empties the avatars bucket is not deployed yet (pending the user's single deploy, D-083).
 - `GlassChip` labels are one line with an ellipsis; a very long label is cut, not wrapped.
+
+## Phase 6 shortcuts
+- Quest completions and badges are written by the app. A user can mark their own quests done or insert badges through the API; harmless while data is private, but must move server-side before friends, leaderboards or shared badges (D-101).
+- Past quest progress uses current targets (no target history, D-030).
+- Changing the profile time zone re-reads past log days in the new zone, which can change the streak.
+
+## Phase 7 shortcuts
+- Progress reads up to two years of `day_totals` (2 calls) and all weight entries when it opens, so range switches are instant. Fine for one person's data; read weights by date range if that list gets long.
+- The AI summary's calorie and protein hits use today's targets for the whole period (as in Phase 6).
+- Exercise names only lowercase and trim (D-066), so "calf raises" and "calf raise" are two lifts in Personal records and PR badges. Seen on the phone with dummy data; plural/synonym matching would need a new rule (ask the user).
+- The small month calendars (3M, 6M, Year) use dots of about 9 dp: readable as a pattern, not tappable per day (no per-day action exists).

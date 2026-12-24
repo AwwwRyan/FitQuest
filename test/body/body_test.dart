@@ -30,12 +30,21 @@ void main() {
     test('same times, over 16 h and a future wake time are refused', () {
       expect(buildNight(zone: ist, day: tue, bed: (7, 0), wake: (7, 0), now: DateTime.utc(2027)).$2, isNotNull);
       expect(buildNight(zone: ist, day: tue, bed: (12, 0), wake: (7, 0), now: DateTime.utc(2027)).$2, isNotNull);
-      expect(buildNight(zone: ist, day: tue, bed: (23, 0), wake: (7, 0), now: DateTime.utc(2026, 12, 22)).$2, isNotNull);
+      expect(
+        buildNight(zone: ist, day: tue, bed: (23, 0), wake: (7, 0), now: DateTime.utc(2026, 12, 22)).$2,
+        isNotNull,
+      );
     });
 
     test('a DST night is measured from the instants', () {
       // Europe/London clocks go back at 02:00 on 2026-10-25: 23:00 to 07:00 is 9 h.
-      final (n, _) = buildNight(zone: 'Europe/London', day: DateTime(2026, 10, 25), bed: (23, 0), wake: (7, 0), now: DateTime.utc(2027));
+      final (n, _) = buildNight(
+        zone: 'Europe/London',
+        day: DateTime(2026, 10, 25),
+        bed: (23, 0),
+        wake: (7, 0),
+        now: DateTime.utc(2027),
+      );
       expect(n!.length, const Duration(hours: 9));
     });
 
@@ -50,12 +59,16 @@ void main() {
 
   test('weight bars: latest entry per ISO week, gaps, change from the oldest bar', () {
     final today = DateTime(2026, 12, 23); // Wednesday
-    final bars = weightBars([
-      (at: DateTime.utc(2026, 12, 22, 3), kg: 75.0),
-      (at: DateTime.utc(2026, 12, 21, 3), kg: 75.4), // same week, older
-      (at: DateTime.utc(2026, 12, 2, 3), kg: 76.0), // 3 weeks ago
-      (at: DateTime.utc(2026, 10, 1, 3), kg: 80.0), // too old
-    ], ist, today);
+    final bars = weightBars(
+      [
+        (at: DateTime.utc(2026, 12, 22, 3), kg: 75.0),
+        (at: DateTime.utc(2026, 12, 21, 3), kg: 75.4), // same week, older
+        (at: DateTime.utc(2026, 12, 2, 3), kg: 76.0), // 3 weeks ago
+        (at: DateTime.utc(2026, 10, 1, 3), kg: 80.0), // too old
+      ],
+      ist,
+      today,
+    );
     expect(bars, [null, null, 76.0, null, null, 75.0]);
     expect(weightChange(bars), -1.0);
     expect(weightChange([null, null, null, null, null, 75.0]), isNull);

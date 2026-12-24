@@ -52,29 +52,42 @@ final _profile = Profile(
   timezone: 'Asia/Kolkata',
 );
 
-Future<void> _pump(WidgetTester t, {required HcState hc, _FakeBody? body, _FakeProfiles? profiles, ({int? steps, int? kcal})? act}) async {
+Future<void> _pump(
+  WidgetTester t, {
+  required HcState hc,
+  _FakeBody? body,
+  _FakeProfiles? profiles,
+  ({int? steps, int? kcal})? act,
+}) async {
   t.view.physicalSize = const Size(1080, 4000);
   t.view.devicePixelRatio = 2.75;
   addTearDown(t.view.reset);
-  final c = ProviderContainer(overrides: [
-    authSessionProvider.overrideWith((ref) => Stream.value(null)),
-    profileProvider.overrideWith((ref) async => _profile),
-    latestWeightProvider.overrideWith((ref) async => 75.0),
-    bodyRepositoryProvider.overrideWithValue(body ?? _FakeBody()),
-    profileRepositoryProvider.overrideWithValue(profiles ?? _FakeProfiles()),
-    todayWaterProvider.overrideWith((ref) async => const []),
-    lastNightProvider.overrideWith((ref) async => null),
-    weightTrendProvider.overrideWith((ref) async => List.filled(6, null)),
-    todayActivityProvider.overrideWith((ref) async => act),
-    healthStateProvider.overrideWith((ref) async => hc),
-    healthSessionsProvider.overrideWith((ref) async => const []),
-  ]);
+  final c = ProviderContainer(
+    overrides: [
+      authSessionProvider.overrideWith((ref) => Stream.value(null)),
+      profileProvider.overrideWith((ref) async => _profile),
+      latestWeightProvider.overrideWith((ref) async => 75.0),
+      bodyRepositoryProvider.overrideWithValue(body ?? _FakeBody()),
+      profileRepositoryProvider.overrideWithValue(profiles ?? _FakeProfiles()),
+      todayWaterProvider.overrideWith((ref) async => const []),
+      lastNightProvider.overrideWith((ref) async => null),
+      weightTrendProvider.overrideWith((ref) async => List.filled(6, null)),
+      todayActivityProvider.overrideWith((ref) async => act),
+      healthStateProvider.overrideWith((ref) async => hc),
+      healthSessionsProvider.overrideWith((ref) async => const []),
+    ],
+  );
   addTearDown(c.dispose);
   await c.read(profileProvider.future);
-  await t.pumpWidget(UncontrolledProviderScope(
-    container: c,
-    child: MaterialApp(theme: buildTheme(), home: const Scaffold(body: BodyScreen())),
-  ));
+  await t.pumpWidget(
+    UncontrolledProviderScope(
+      container: c,
+      child: MaterialApp(
+        theme: buildTheme(),
+        home: const Scaffold(body: BodyScreen()),
+      ),
+    ),
+  );
   await t.pumpAndSettle();
 }
 
@@ -95,8 +108,7 @@ void main() {
   });
 
   testWidgets('partial access shows a dash for the missing metric and Allow more access', (t) async {
-    await _pump(t,
-        hc: const HcState(HcStatus.connected, {HealthDataType.STEPS}), act: (steps: 8421, kcal: 300));
+    await _pump(t, hc: const HcState(HcStatus.connected, {HealthDataType.STEPS}), act: (steps: 8421, kcal: 300));
     expect(find.text('8,421'), findsOneWidget);
     expect(find.text('300'), findsNothing); // no calorie permission: not shown even if stored
     expect(find.text('Allow more access'), findsOneWidget);

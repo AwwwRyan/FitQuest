@@ -6,8 +6,7 @@ import 'package:flutter/material.dart';
 /// Every helper falls back to "no animation" when the system asks for reduced motion.
 const motionCurve = Curves.easeOutCubic;
 
-bool reducedMotion(BuildContext context) =>
-    MediaQuery.disableAnimationsOf(context);
+bool reducedMotion(BuildContext context) => MediaQuery.disableAnimationsOf(context);
 
 /// Wipes [child] in from the top with a soft mask edge and a small lift, [index] steps after
 /// the first sibling (capped at 7). A mask, not a fade, so it reads as an entrance (D-093 rule 5).
@@ -35,9 +34,13 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _c = AnimationController(vsync: this, duration: Duration(milliseconds: _durationMs + _delayMs), value: _on ? 0 : 1)..forward();
+    _c = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: _durationMs + _delayMs),
+      value: _on ? 0 : 1,
+    )..forward();
     _t = CurvedAnimation(
-    parent: _c,
+      parent: _c,
       curve: Interval(_delayMs / (_durationMs + _delayMs), 1, curve: motionCurve),
     );
   }
@@ -173,17 +176,21 @@ class _FocusPulseState extends State<FocusPulse> {
 /// AnimatedSwitcher transition: cross-fade through a short blur, so a swap reads as a morph,
 /// not a glitch (D-093 rule 3). Use with a key per state.
 Widget blurSwitch(Widget child, Animation<double> a) => AnimatedBuilder(
-      animation: a,
-      child: child,
-      builder: (context, c) {
-        final sigma = 6 * (1 - a.value);
-        return Opacity(
-          opacity: a.value,
-          child: sigma < 0.05 ? c : ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: c),
-        );
-      },
+  animation: a,
+  child: child,
+  builder: (context, c) {
+    final sigma = 6 * (1 - a.value);
+    return Opacity(
+      opacity: a.value,
+      child: sigma < 0.05
+          ? c
+          : ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+              child: c,
+            ),
     );
+  },
+);
 
 /// How long a [GlossyButton] holds its success state before the screen moves on (D-093 rule 1).
 Future<void> confirmPause({int ms = 900}) => Future.delayed(Duration(milliseconds: ms));
-

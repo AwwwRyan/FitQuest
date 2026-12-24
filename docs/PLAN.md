@@ -94,7 +94,31 @@ Stop after each phase; next phase starts only when the user says so. At the end 
 - [x] Avatar photo upload, optional, initial as fallback (D-086): private bucket + owner-only policy, egm review, removed on account deletion (deletion needs the delete-account deploy)
 - [ ] Workout bench rerun on 20b with prompt fix 1, then one deploy by the user (functions + `OPENAI_MEAL_MODEL` = 120b) (D-083)
 
-## Phases 6-8
+## Phase 6: streaks, quests, badges (started 2026-12-23)
+- [x] Phase 6 questions answered (D-098, D-100)
+- [x] Spec in DATABASE / CALCULATIONS / API / ARCHITECTURE / DESIGN (D-101)
+- [x] egm review of the spec (2 rounds + badge design pass), changes applied (D-102)
+- [x] Migration: quests, badges, quota kind, `log_days`, `day_totals`, `qf_user_zone` (written; user pushes)
+- [x] `weekly-quests` Edge Function + candidate rules + Deno tests (written; user deploys)
+- [x] Domain: streak replay, quest progress, badge rules, catalogue (unit tests)
+- [x] Repository + `gamificationProvider`; shell toasts
+- [x] Quests screen (emblems, D-103), Home streak chip + quest card + freeze toast, Profile stats
+- [x] Phone check after the user pushes the migration and deploys `weekly-quests`
+- [x] Tests, `dart analyze`, `flutter test`; impeccable audit + critique; `/ponytail-debt`
+
+## Phase 7: Progress (started 2026-12-23)
+- [x] Phase 7 questions answered (D-099, D-104)
+- [x] Spec in DATABASE / CALCULATIONS / API / DESIGN / ARCHITECTURE
+- [x] egm review of the spec, changes applied (D-105)
+- [x] Migration: `summaries` (written; user pushes)
+- [x] `progress-summary` Edge Function + period rules + Deno tests (written; user deploys)
+- [x] Progress: periods, tiles (D-108), bars, PRs, workout grid (month calendars, D-106/D-107) + share (`share_plus`)
+- [x] Food over time screen
+- [x] Tests, analyze
+- [x] impeccable audit + critique; `/ponytail-debt`
+- [x] Phone check after the user pushes and deploys
+
+## Phase 8
 Checklists written at the start of each phase, per the table above.
 - Phase 7 must include the workout day grid (four views, share as image with `share_plus`), D-095.
 

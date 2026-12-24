@@ -42,8 +42,15 @@ class WorkoutRepository {
   /// Bests from before this workout is saved, for PR detection. Lifts: the heaviest set per
   /// exercise being logged. Runs: recent run entries.
   // shortcut: run history capped at 500 entries; lifts one query per exercise. Move to a SQL view if it gets slow.
-  Future<({Map<String, double> lifts, RunBests runs})> bestsBefore(String userId, List<WorkoutEntry> fresh, {required String exceptWorkoutId}) async {
-    final keys = {for (final e in fresh) if (e.isStrength) e.exercise.trim().toLowerCase()};
+  Future<({Map<String, double> lifts, RunBests runs})> bestsBefore(
+    String userId,
+    List<WorkoutEntry> fresh, {
+    required String exceptWorkoutId,
+  }) async {
+    final keys = {
+      for (final e in fresh)
+        if (e.isStrength) e.exercise.trim().toLowerCase(),
+    };
     final lifts = <String, double>{};
     for (final k in keys) {
       final rows = await _c
@@ -122,7 +129,11 @@ class WorkoutRepository {
   }
 
   Future<List<WorkoutTemplate>> templates(String userId) async {
-    final rows = await _c.from('workout_templates').select().eq('user_id', userId).order('created_at', ascending: false);
+    final rows = await _c
+        .from('workout_templates')
+        .select()
+        .eq('user_id', userId)
+        .order('created_at', ascending: false);
     return rows.map(WorkoutTemplate.fromRow).toList();
   }
 
@@ -134,7 +145,7 @@ class WorkoutRepository {
   // ---------------------------------------------------------------- weekly plan (D-070)
 
   Future<List<PlanDay>> planDays(String userId) async {
-    final rows = await _c.from('plan_days').select().eq('user_id', userId).order('weekday');
+    final rows = await _c.from('plan_days').select().eq('user_id', userId).order('weekday', ascending: true);
     return rows.map(PlanDay.fromRow).toList();
   }
 
@@ -148,9 +159,14 @@ class WorkoutRepository {
   /// never leaves the user with an empty week.
   Future<void> applyPlan(String userId, List<PlanDay> days) async {
     final now = DateTime.now().toUtc().toIso8601String();
-    await _c.from('plan_days').upsert([for (final d in days) {...d.toRow(userId), 'updated_at': now}]);
+    await _c.from('plan_days').upsert([
+      for (final d in days) {...d.toRow(userId), 'updated_at': now},
+    ]);
     final keep = {for (final d in days) d.weekday};
-    final drop = [for (var w = 1; w <= 7; w++) if (!keep.contains(w)) w];
+    final drop = [
+      for (var w = 1; w <= 7; w++)
+        if (!keep.contains(w)) w,
+    ];
     if (drop.isNotEmpty) await _c.from('plan_days').delete().eq('user_id', userId).inFilter('weekday', drop);
   }
 }
@@ -177,4 +193,3 @@ Future<List<PlanDay>> planDays(Ref ref) async {
   final uid = ref.watch(authSessionProvider).value?.user.id;
   return uid == null ? [] : ref.watch(workoutRepositoryProvider).planDays(uid);
 }
-

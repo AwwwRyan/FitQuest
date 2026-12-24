@@ -9,16 +9,15 @@ Targets calc({
   double weight = 75,
   ActivityLevel activity = ActivityLevel.moderate,
   Goal goal = Goal.maintain,
-}) =>
-    calculateTargets(
-      sex: sex,
-      dateOfBirth: dob ?? DateTime(1995, 6, 15),
-      today: today ?? DateTime(2025, 6, 15), // exactly 30 on this date
-      heightCm: height,
-      weightKg: weight,
-      activity: activity,
-      goal: goal,
-    );
+}) => calculateTargets(
+  sex: sex,
+  dateOfBirth: dob ?? DateTime(1995, 6, 15),
+  today: today ?? DateTime(2025, 6, 15), // exactly 30 on this date
+  heightCm: height,
+  weightKg: weight,
+  activity: activity,
+  goal: goal,
+);
 
 void main() {
   test('water is 35 ml per kg to the nearest 250 ml, whatever the goal', () {
@@ -125,8 +124,8 @@ void main() {
   });
 
   group('validation', () {
-    void rejects(void Function() f, String field) => expect(
-        f, throwsA(isA<InvalidTargetInput>().having((e) => e.field, 'field', field)));
+    void rejects(void Function() f, String field) =>
+        expect(f, throwsA(isA<InvalidTargetInput>().having((e) => e.field, 'field', field)));
 
     test('height bounds are inclusive', () {
       expect(calc(height: minHeightCm).kcal, greaterThan(0));

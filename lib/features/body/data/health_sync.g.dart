@@ -158,4 +158,4 @@ final class HealthAutoSyncProvider
   }
 }
 
-String _$healthAutoSyncHash() => r'53fde8ac0626662bb8555fff9859e09cb93c92ca';
+String _$healthAutoSyncHash() => r'9f857c382d5c1534467a4b27951d193b6210e819';

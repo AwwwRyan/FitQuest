@@ -53,7 +53,11 @@ void main() {
     final t = Transcript('');
     final v = workout();
     t.update('3 sets of car prices', done: true, shown: v.fix('3 sets of car prices'));
-    final out = t.update('3 sets of car prices then plank', done: false, shown: v.fix('3 sets of car prices then plank'));
+    final out = t.update(
+      '3 sets of car prices then plank',
+      done: false,
+      shown: v.fix('3 sets of car prices then plank'),
+    );
     expect(out, '3 sets of calf raises then plank');
   });
 }

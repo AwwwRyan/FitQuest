@@ -67,3 +67,24 @@ Tests: `npx deno test --allow-env supabase/functions` (checks the reply validato
    `npx supabase functions deploy delete-account`
 3. Health Connect on the phone: Android 9 or newer. On Android 13 and older it is a separate app from the Play Store (the app offers to install it); on Android 14+ it is built into Settings. Nothing to configure on the server.
 4. Before the Play Store release (Phase 8): fill in the Play Console Health apps declaration and the Data safety form (steps, active calories and sleep are stored on the server).
+
+## 9. Phase 6: quests and badges
+1. Push the migration (`quests`, `badges`, quota kind `quests`, `log_days`, `day_totals`, `qf_user_zone`):
+   `npx supabase db push --remote`
+2. Deploy the quest function (uses the same AI secrets as `parse-workout`; no new secret):
+   `npx supabase functions deploy weekly-quests`
+3. Order matters: migration, then function, then the app. Until both are live the Quests tab shows "Couldn't load this week's quests" with Retry; the streak and badges still work once the migration is in.
+
+## 10. Phase 7: Progress and the AI summary
+1. Push the migration (`summaries`, read-only for the app):
+   `npx supabase db push --remote`
+2. Deploy the summary function (same AI secrets as `parse-workout`; no new secret), and redeploy `weekly-quests` for the steps fix (D-105):
+   `npx supabase functions deploy progress-summary weekly-quests`
+3. Until the function is live, Progress works fully except the AI button, which shows the server error as a toast.
+
+## 11. Dev only: dummy history for testing Progress
+1. Supabase dashboard > SQL editor. Paste `supabase/dev/seed_dummy.sql`, replace `YOUR_EMAIL_HERE` with your account's email, run. It adds workouts, meals, water, sleep and weight from 15 Nov 2025 to 18 Dec 2026 in your profile time zone, every row marked.
+2. Reopen the app (or pull it back from the background) so Progress and the game state reload. Badges the dummy data earns are saved like real ones.
+3. To remove it: paste `supabase/dev/clear_dummy.sql`, set the email, run. It deletes only the marked rows, plus badges and AI summaries created since the seed ran; real badges come back on the app's next load.
+Never run these on an account a real user depends on.
+

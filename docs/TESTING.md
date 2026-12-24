@@ -7,6 +7,9 @@ Run before saying anything is done: `dart analyze` (must show no issues) and `fl
 | `test/targets_test.dart` | Target calculator: reference cases, floors, rounding ties, Feb 29, BMI guard, protein cap, every validation bound |
 | `test/shell_test.dart` | Home shows the profile's target, bottom bar navigation and "+", profile form preview matches the calculator, form validation, quest reset countdown |
 | `test/a11y_test.dart` | Android 48 dp tap-target and label guidelines on all 8 screens at 1.0x and 1.5x text size (also catches overflow) |
+| `test/quests/gamification_test.dart` | Streak replay and freezes, quest progress and completion day, PR/running fold, badge rules, catalogue |
+| `test/quests/quests_screen_test.dart` | Toast text, quest card semantics, badge sheet, Retry state |
+| `supabase/functions/quests_test.ts` | Quest candidates, AI reply validation, fallback, rewards, week start |
 | `test/shots_test.dart` | Skipped unless `SHOTS=1`. Renders screens to `test/_shots/` for visual review (git-ignored) |
 
 Providers are overridden in widget tests (no network). Not covered yet and needing a real project/device: Google sign-in, Supabase reads and writes, RLS behaviour. These are checked by hand using SETUP.md step 5.
@@ -30,3 +33,21 @@ Change a prompt only when the whole bench improves, then deploy once.
 - Database (manual SQL script, with the RLS check): cross-user denial on the three tables, `workouts.source_id` uniqueness, avatar path rule; account deletion removes the avatar.
 - Built (2026-12-23): `test/body/body_test.dart` (10 domain tests, incl. activity rows never carry an unread column) and `test/body/body_screen_test.dart` (9 widget tests: connect, install, unsupported hidden, partial access, full access with nothing recorded shows 0 (D-096), weight autosaves once 2 s after the last tap, leaving the screen saves a pending weight at once (D-097), water add + Undo, failed water save); Body is also in `test/a11y_test.dart` at 1.0x and 1.5x. Not built yet: other-account sync guard.
 - Phone check 2026-12-23 (manual): water + Undo, sleep errors, Save check-in, weight trend, Health Connect connect and step sync (phone sensor), avatar upload and remove, Profile workouts count. Not on a phone: "Add as workout" (no session source).
+
+## Phase 7 tests
+- Period and comparison cases in `supabase/functions/progress_cases.json`, run by both `test/progress/progress_test.dart` and `supabase/functions/progress_test.ts` (week on a Monday, 31 March vs February, 3M across a new year, leap year).
+- Dart: 6-week month bars, food averages leave out today, weight change needs two entries, grid months per range (and the data reaching back far enough), month calendar rows, labels. Screen: change lines hidden against an empty previous period, AI button disabled with nothing logged, AI note, grid semantics label, food row navigation; a11y (tap targets, labels) on Progress and Food over time at 1x and 1.5x.
+- Deno: aggregate leaves out today's food and never sends average calories or steps; weight change; 3-insight validation; local date by zone; `weekly-quests` never sends step numbers and always templates the steps reason.
+- Handlers (`supabase/functions/handlers_test.ts`, fake clients in `fake_supabase.ts`): `progress-summary` reuses a saved summary without quota or AI, refuses `nothing_logged` before quota, refunds on provider failure (502) and rate limit (503), keeps the unit on bad output, 429 without AI when no quota is left; `weekly-quests` returns an existing week without quota or AI, refunds and falls back to 3 rule quests when the provider is down, refuses bad targets before any work.
+- Screen: switching range keeps the last range on screen while the new one loads.
+- `test/order_direction_test.dart`: every `.order()` call in `lib` states `ascending:` (postgrest-dart defaults to newest-first). Screen: protein count = days with meals of finished days; one "Changes vs last week" note, hidden when the previous period is empty; Weight "since <date>"; tile labels for screen readers include "vs last week". A bar value just under the target line is drawn inside the bar. Week shows no Workout days card; the month calendar label appears after switching to Month. `test/progress/progress_load_test.dart`: each range gets exactly its period's days from one load, switching ranges makes no call, each call stays under the 400-day cap. `test/quests/generate_race_test.dart`: a second load while weekly-quests is running waits for it instead of failing.
+- Manual (after push and deploy): AI summary on the phone, second tap with unchanged data returns the saved summary without a quota unit, Share opens the share sheet with the image, RLS on `summaries` from a second account.
+
+## Phase 6 test list (planned)
+- Streak replay: empty; today unlogged; gap with 0, 1 and 2 freezes; two-day gap with 1 freeze; cap of 2; a freeze earned on the missed day does not save it; a freeze dated before its quest was created; log days after today ignored; best vs current.
+- Candidates (Deno): all-zero week; last = 7; weight cap 3; no targets (protein, water, calories left out); cardio only 2-4 weeks ago; 10 km gives 11; steps on 3 vs 4 days; reward tie; badge already earned (badge row or a completed badge quest).
+- Function (Deno, with fakes where possible): bad AI reply then fallback, provider down (refund), quota used up, existing week returned without AI, invalid targets.
+- Progress: completedOn day; late Sunday log counted on Monday; calories 0.9 and 1.1 edges and today excluded; sleep 419/420 minutes; steps total vs 7 x N.
+- Badges: each rule just below / at its threshold; PR fold against the `newPrs` fixtures (tie, first-ever, 0 kg, 5K proration); bench vs highest weight in 30 days; more than 2 new badges = one toast.
+- Widgets: Quests screen loading, error with Retry, done card, badge sheet, semantics labels, 1.5x text; Home chip at 0 and N; Profile stats "—" on error.
+- Manual (after the user pushes and deploys): RLS between two accounts (quests not updatable except `completed_on` once, badges not deletable), time-zone day boundary.

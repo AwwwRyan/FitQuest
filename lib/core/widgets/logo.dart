@@ -27,10 +27,7 @@ class LogoMark extends StatelessWidget {
             Container(
               width: w,
               height: height * rel[i],
-              decoration: BoxDecoration(
-                color: logoBarColors[i],
-                borderRadius: BorderRadius.circular(w * 6 / 22),
-              ),
+              decoration: BoxDecoration(color: logoBarColors[i], borderRadius: BorderRadius.circular(w * 6 / 22)),
             ),
           ],
         ],

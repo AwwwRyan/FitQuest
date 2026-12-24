@@ -462,6 +462,8 @@
     "analyze-meal": { "verify_jwt": false },
     "parse-workout": { "verify_jwt": false },
     "delete-account": { "verify_jwt": false },
+    "weekly-quests": { "verify_jwt": false },
+    "progress-summary": { "verify_jwt": false },
   },
 
   "edge_runtime": {

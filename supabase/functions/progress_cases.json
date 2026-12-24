@@ -1,0 +1,11 @@
+[
+  { "note": "week on a Wednesday", "range": "week", "today": "2026-12-23", "start": "2026-12-21", "cmp_start": "2026-12-14", "cmp_end": "2026-12-16" },
+  { "note": "week on a Monday", "range": "week", "today": "2026-12-21", "start": "2026-12-21", "cmp_start": "2026-12-14", "cmp_end": "2026-12-14" },
+  { "note": "month so far", "range": "month", "today": "2026-12-23", "start": "2026-12-01", "cmp_start": "2026-11-01", "cmp_end": "2026-11-23" },
+  { "note": "31 March vs February stops at 28 Feb", "range": "month", "today": "2027-03-31", "start": "2027-03-01", "cmp_start": "2027-02-01", "cmp_end": "2027-02-28" },
+  { "note": "3M: Oct-Dec vs Jul-Sep, 84 days", "range": "3m", "today": "2026-12-23", "start": "2026-10-01", "cmp_start": "2026-07-01", "cmp_end": "2026-09-22" },
+  { "note": "3M across a new year", "range": "3m", "today": "2027-01-15", "start": "2026-11-01", "cmp_start": "2026-08-01", "cmp_end": "2026-10-15" },
+  { "note": "6M: 176 days", "range": "6m", "today": "2026-12-23", "start": "2026-07-01", "cmp_start": "2026-01-01", "cmp_end": "2026-06-25" },
+  { "note": "year so far", "range": "year", "today": "2026-03-01", "start": "2026-01-01", "cmp_start": "2025-01-01", "cmp_end": "2025-03-01" },
+  { "note": "full leap year vs a 365-day year", "range": "year", "today": "2028-12-31", "start": "2028-01-01", "cmp_start": "2027-01-01", "cmp_end": "2027-12-31" }
+]

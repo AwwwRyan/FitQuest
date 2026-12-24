@@ -13,14 +13,27 @@ import 'motion.dart';
 Duration _d(BuildContext c, int ms) => reducedMotion(c) ? Duration.zero : Duration(milliseconds: ms);
 
 /// The lavender gloss of the primary button, reused for "on" states.
-const _gloss = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF5ECDCFF), Color(0xE6D4ADFC)]);
+const _gloss = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  colors: [Color(0xF5ECDCFF), Color(0xE6D4ADFC)],
+);
 
 /// Small glass pill. Selected = lavender tint and rim. 48 dp tall hit area around a 40 dp pill.
 class GlassChip extends StatelessWidget {
-  const GlassChip({super.key, required this.label, required this.onTap, this.icon, this.leading, this.selected = false, this.semanticLabel});
+  const GlassChip({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.leading,
+    this.selected = false,
+    this.semanticLabel,
+  });
   final String label;
   final VoidCallback? onTap;
   final IconData? icon;
+
   /// Non-font icon (e.g. an exercise SVG), tinted like [icon] via IconTheme.
   final Widget? leading;
   final bool selected;
@@ -29,7 +42,9 @@ class GlassChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fade = onTap == null ? 0.4 : 1.0; // dim content only; no Opacity over the blur (Impeller)
-    final style = Theme.of(context).textTheme.labelLarge!.copyWith(color: (selected ? Colors.white : Q.text).withValues(alpha: fade));
+    final style = Theme.of(
+      context,
+    ).textTheme.labelLarge!.copyWith(color: (selected ? Colors.white : Q.text).withValues(alpha: fade));
     return Semantics(
       button: true,
       selected: selected,
@@ -63,12 +78,17 @@ class GlassChip extends StatelessWidget {
                         children: [
                           if (icon != null || leading != null) ...[
                             IconTheme(
-                              data: IconThemeData(size: 18, color: (selected ? Colors.white : Q.lavender).withValues(alpha: fade)),
+                              data: IconThemeData(
+                                size: 18,
+                                color: (selected ? Colors.white : Q.lavender).withValues(alpha: fade),
+                              ),
                               child: leading ?? Icon(icon),
                             ),
                             const SizedBox(width: 6),
                           ],
-                          Flexible(child: Text(label, style: style, maxLines: 1, overflow: TextOverflow.ellipsis)), // large text never overflows
+                          Flexible(
+                            child: Text(label, style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ), // large text never overflows
                         ],
                       ),
                     ),
@@ -149,7 +169,13 @@ class GlassIconButton extends StatelessWidget {
                             shape: BoxShape.circle,
                             gradient: _gloss,
                             border: Border.all(color: Q.white55),
-                            boxShadow: [BoxShadow(color: Q.lavender.withValues(alpha: 0.35), blurRadius: 22, offset: const Offset(0, 8))],
+                            boxShadow: [
+                              BoxShadow(
+                                color: Q.lavender.withValues(alpha: 0.35),
+                                blurRadius: 22,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
                           ),
                           child: Center(child: glyph),
                         )
@@ -329,44 +355,49 @@ Future<T?> showGlassSheet<T>(BuildContext context, {required WidgetBuilder build
 );
 
 /// Centered glass dialog: the page blurs behind it and the card springs in.
-Future<T?> showGlassDialog<T>(BuildContext context, {required WidgetBuilder builder, bool dismissible = true}) => showGeneralDialog<T>(
-  context: context,
-  barrierDismissible: dismissible,
-  barrierLabel: 'Close',
-  barrierColor: Colors.transparent,
-  transitionDuration: _d(context, 320),
-  pageBuilder: (c, _, _) => SafeArea(
-    child: Center(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + MediaQuery.viewInsetsOf(c).bottom),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Material(
-            type: MaterialType.transparency,
-            child: GlassPanel(borderRadius: BorderRadius.circular(28), padding: const EdgeInsets.all(24), child: builder(c)),
+Future<T?> showGlassDialog<T>(BuildContext context, {required WidgetBuilder builder, bool dismissible = true}) =>
+    showGeneralDialog<T>(
+      context: context,
+      barrierDismissible: dismissible,
+      barrierLabel: 'Close',
+      barrierColor: Colors.transparent,
+      transitionDuration: _d(context, 320),
+      pageBuilder: (c, _, _) => SafeArea(
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + MediaQuery.viewInsetsOf(c).bottom),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Material(
+                type: MaterialType.transparency,
+                child: GlassPanel(
+                  borderRadius: BorderRadius.circular(28),
+                  padding: const EdgeInsets.all(24),
+                  child: builder(c),
+                ),
+              ),
+            ),
           ),
         ),
       ),
-    ),
-  ),
-  transitionBuilder: (c, a, _, child) {
-    final t = CurvedAnimation(parent: a, curve: Curves.easeOutBack, reverseCurve: Curves.easeIn);
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 8 * a.value, sigmaY: 8 * a.value),
-            child: ColoredBox(color: Q.bg.withValues(alpha: 0.45 * a.value)),
-          ),
-        ),
-        FadeTransition(
-          opacity: a,
-          child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(t), child: child),
-        ),
-      ],
+      transitionBuilder: (c, a, _, child) {
+        final t = CurvedAnimation(parent: a, curve: Curves.easeOutBack, reverseCurve: Curves.easeIn);
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 8 * a.value, sigmaY: 8 * a.value),
+                child: ColoredBox(color: Q.bg.withValues(alpha: 0.45 * a.value)),
+              ),
+            ),
+            FadeTransition(
+              opacity: a,
+              child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(t), child: child),
+            ),
+          ],
+        );
+      },
     );
-  },
-);
 
 /// "Delete this meal?"-style question. Returns true only when the user confirms.
 Future<bool> showGlassConfirm(
@@ -378,7 +409,15 @@ Future<bool> showGlassConfirm(
   IconData icon = Icons.help_outline,
   bool danger = false,
 }) async =>
-    await showGlassChoice(context, title: title, message: message, confirmLabel: confirmLabel, cancelLabel: cancelLabel, icon: icon, danger: danger) ??
+    await showGlassChoice(
+      context,
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+      cancelLabel: cancelLabel,
+      icon: icon,
+      danger: danger,
+    ) ??
     false;
 
 /// Two-answer question: true = confirm, false = the other answer, null = dismissed.
@@ -437,8 +476,13 @@ Future<bool?> showGlassChoice(
 
 /// Floating glass toast at the bottom. Pass the messenger when the screen may be closing.
 /// [action] adds one text button (e.g. Undo, D-087); tapping it closes the toast.
-void showGlassToast(ScaffoldMessengerState messenger, String message,
-    {IconData icon = Icons.check_circle_outline, String? action, VoidCallback? onAction}) {
+void showGlassToast(
+  ScaffoldMessengerState messenger,
+  String message, {
+  IconData icon = Icons.check_circle_outline,
+  String? action,
+  VoidCallback? onAction,
+}) {
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -449,7 +493,9 @@ void showGlassToast(ScaffoldMessengerState messenger, String message,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, Q.navClearance), // above the floating nav and save bars
         // TalkBack users need longer to reach an action (Android's own toasts do the same).
-        duration: Duration(seconds: (action == null ? 4 : 6) * (MediaQuery.of(messenger.context).accessibleNavigation ? 2 : 1)),
+        duration: Duration(
+          seconds: (action == null ? 4 : 6) * (MediaQuery.of(messenger.context).accessibleNavigation ? 2 : 1),
+        ),
         content: GlassPanel(
           borderRadius: BorderRadius.circular(20),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -480,7 +526,15 @@ void showGlassToast(ScaffoldMessengerState messenger, String message,
 
 /// A value between minus and plus glass buttons; tapping the value opens typing. "—" = not set.
 class GlassStepper extends StatelessWidget {
-  const GlassStepper({super.key, required this.value, required this.unit, required this.what, required this.onMinus, required this.onPlus, this.onTap});
+  const GlassStepper({
+    super.key,
+    required this.value,
+    required this.unit,
+    required this.what,
+    required this.onMinus,
+    required this.onPlus,
+    this.onTap,
+  });
   final String value, unit, what;
   final VoidCallback? onMinus, onPlus;
   final VoidCallback? onTap; // null: the value can't be typed
@@ -500,32 +554,45 @@ class GlassStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Row(children: [
-      _btn(Icons.remove, 'Decrease $what', onMinus),
-      Expanded(
-        child: Semantics(
-          button: true,
-          liveRegion: true,
-          label: '${value == '—' ? 'Not set' : '$value $unit'}, $what.${onTap == null ? '' : ' Tap to type.'}',
-          excludeSemantics: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                AnimatedSwitcher(
-                  duration: reducedMotion(context) ? Duration.zero : const Duration(milliseconds: 160),
-                  transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: 0.85, end: 1.0).animate(a), child: c)),
-                  child: Text(value, key: ValueKey(value), style: text.titleMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+    return Row(
+      children: [
+        _btn(Icons.remove, 'Decrease $what', onMinus),
+        Expanded(
+          child: Semantics(
+            button: true,
+            liveRegion: true,
+            label: '${value == '—' ? 'Not set' : '$value $unit'}, $what.${onTap == null ? '' : ' Tap to type.'}',
+            excludeSemantics: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AnimatedSwitcher(
+                      duration: reducedMotion(context) ? Duration.zero : const Duration(milliseconds: 160),
+                      transitionBuilder: (c, a) => FadeTransition(
+                        opacity: a,
+                        child: ScaleTransition(scale: Tween(begin: 0.85, end: 1.0).animate(a), child: c),
+                      ),
+                      child: Text(
+                        value,
+                        key: ValueKey(value),
+                        style: text.titleMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                      ),
+                    ),
+                    Text(unit, style: text.labelSmall?.copyWith(color: Q.textSecondary)),
+                  ],
                 ),
-                Text(unit, style: text.labelSmall?.copyWith(color: Q.textSecondary)),
-              ]),
+              ),
             ),
           ),
         ),
-      ),
-      _btn(Icons.add, 'Increase $what', onPlus),
-    ]);
+        _btn(Icons.add, 'Increase $what', onPlus),
+      ],
+    );
   }
 }

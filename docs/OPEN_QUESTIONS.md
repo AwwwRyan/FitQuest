@@ -28,14 +28,14 @@ Business-logic questions only. Each is asked in the phase shown. Answers move in
 - Do Health Connect sessions become workouts? **Answered: "Add as workout" button (D-090)**
 
 ## Phase 6
-- Q-011 What counts as a log day for the streak?
-- Q-012 Do freezes apply automatically or does the user tap to use one?
-- Q-013 How are fallback quests chosen?
+- ~~Q-011 What counts as a log day for the streak?~~ **Answered: any log (D-098)**
+- ~~Q-012 Do freezes apply automatically or does the user tap to use one?~~ **Answered: automatic (D-098)**
+- ~~Q-013 How are fallback quests chosen?~~ **Answered: random from a fixed list of formats, numbers from the user's performance and goals (D-098)**
 
 ## Phase 7
-- Q-014 Are empty/partial days excluded from averages?
-- Q-015 What counts as hitting a target?
-- Q-016 What tone should the AI summary use?
+- ~~Q-014 Are empty/partial days excluded from averages?~~ **Answered: left out, with the logged-day count shown (D-099)**
+- ~~Q-015 What counts as hitting a target?~~ **Answered: reach it; calories within ±10% (D-099)**
+- ~~Q-016 What tone should the AI summary use?~~ **Answered: friendly coach (D-099)**
 
 ## Phase 1b (profile screens)
 - ~~Water target~~ Answered: 35 ml per kg, nearest 250 ml (D-057).

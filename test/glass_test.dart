@@ -4,12 +4,14 @@ import 'package:questfit/core/theme/theme.dart';
 import 'package:questfit/core/widgets/glass.dart';
 
 Widget _host(Widget child, {bool reduced = false}) => MaterialApp(
-      theme: buildTheme(),
-      home: MediaQuery(
-        data: MediaQueryData(disableAnimations: reduced),
-        child: Scaffold(body: Center(child: SizedBox(width: 300, child: child))),
-      ),
-    );
+  theme: buildTheme(),
+  home: MediaQuery(
+    data: MediaQueryData(disableAnimations: reduced),
+    child: Scaffold(
+      body: Center(child: SizedBox(width: 300, child: child)),
+    ),
+  ),
+);
 
 class _Seg extends StatefulWidget {
   const _Seg();
@@ -21,11 +23,11 @@ class _SegState extends State<_Seg> {
   int v = 0;
   @override
   Widget build(BuildContext context) => GlassSegmentedControl<int>(
-        semanticLabel: 'Range',
-        options: const [GlassOption(0, 'Week'), GlassOption(1, 'Month'), GlassOption(2, 'Year')],
-        selected: v,
-        onChanged: (x) => setState(() => v = x),
-      );
+    semanticLabel: 'Range',
+    options: const [GlassOption(0, 'Week'), GlassOption(1, 'Month'), GlassOption(2, 'Year')],
+    selected: v,
+    onChanged: (x) => setState(() => v = x),
+  );
 }
 
 double _pillLeft(WidgetTester t) {
@@ -60,21 +62,23 @@ void main() {
     var index = 0;
     late StateSetter set;
     Widget build(bool reduced) => _host(
-          StatefulBuilder(builder: (context, s) {
-            set = s;
-            return GlassNavBar(
-              items: const [
-                GlassNavItem('Home', Icons.home),
-                GlassNavItem('Body', Icons.favorite),
-                GlassNavItem('Quests', Icons.flag),
-                GlassNavItem('Progress', Icons.show_chart),
-              ],
-              index: index,
-              onTap: (i) => set(() => index = i),
-            );
-          }),
-          reduced: reduced,
-        );
+      StatefulBuilder(
+        builder: (context, s) {
+          set = s;
+          return GlassNavBar(
+            items: const [
+              GlassNavItem('Home', Icons.home),
+              GlassNavItem('Body', Icons.favorite),
+              GlassNavItem('Quests', Icons.flag),
+              GlassNavItem('Progress', Icons.show_chart),
+            ],
+            index: index,
+            onTap: (i) => set(() => index = i),
+          );
+        },
+      ),
+      reduced: reduced,
+    );
     await t.pumpWidget(build(false));
     await t.tap(find.text('Quests'));
     await t.pumpAndSettle();
@@ -89,14 +93,18 @@ void main() {
 
   testWidgets('glass radio tile: tap selects', (t) async {
     var on = false;
-    await t.pumpWidget(_host(StatefulBuilder(
-      builder: (c, s) => GlassRadioTile(
-        title: 'Light',
-        description: 'Training 1–3 days a week',
-        selected: on,
-        onTap: () => s(() => on = true),
+    await t.pumpWidget(
+      _host(
+        StatefulBuilder(
+          builder: (c, s) => GlassRadioTile(
+            title: 'Light',
+            description: 'Training 1–3 days a week',
+            selected: on,
+            onTap: () => s(() => on = true),
+          ),
+        ),
       ),
-    )));
+    );
     await t.tap(find.text('Light'));
     await t.pumpAndSettle();
     expect(on, isTrue);

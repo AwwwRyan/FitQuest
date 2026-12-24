@@ -54,14 +54,20 @@ class BodyRepository {
         .select('weight_kg, measured_at')
         .eq('user_id', uid)
         .gte('measured_at', since.toUtc().toIso8601String())
-        .order('measured_at');
+        .order('measured_at', ascending: true);
     return [
-      for (final r in rows) (at: DateTime.parse(r['measured_at'] as String).toUtc(), kg: (r['weight_kg'] as num).toDouble()),
+      for (final r in rows)
+        (at: DateTime.parse(r['measured_at'] as String).toUtc(), kg: (r['weight_kg'] as num).toDouble()),
     ];
   }
 
   Future<({int? steps, int? kcal})?> activity(String uid, DateTime day) async {
-    final r = await _c.from('activity_days').select('steps, active_kcal').eq('user_id', uid).eq('day', dateStr(day)).maybeSingle();
+    final r = await _c
+        .from('activity_days')
+        .select('steps, active_kcal')
+        .eq('user_id', uid)
+        .eq('day', dateStr(day))
+        .maybeSingle();
     return r == null ? null : (steps: r['steps'] as int?, kcal: r['active_kcal'] as int?);
   }
 

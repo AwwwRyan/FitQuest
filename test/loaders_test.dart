@@ -4,11 +4,11 @@ import 'package:questfit/core/widgets/glass.dart';
 import 'package:questfit/core/widgets/loaders.dart';
 
 Widget _app(Widget child, {bool still = false}) => MaterialApp(
-      home: MediaQuery(
-        data: MediaQueryData(disableAnimations: still),
-        child: Scaffold(body: child),
-      ),
-    );
+  home: MediaQuery(
+    data: MediaQueryData(disableAnimations: still),
+    child: Scaffold(body: child),
+  ),
+);
 
 const _steps = ['Send', 'Analyse', 'Ready'];
 
@@ -62,7 +62,12 @@ void main() {
   testWidgets('a busy button says what it is doing, ignores taps, and is still under reduced motion', (t) async {
     final h = t.ensureSemantics();
     var taps = 0;
-    await t.pumpWidget(_app(GlossyButton(label: 'Save meal', busyLabel: 'Saving meal', busy: true, onPressed: () => taps++), still: true));
+    await t.pumpWidget(
+      _app(
+        GlossyButton(label: 'Save meal', busyLabel: 'Saving meal', busy: true, onPressed: () => taps++),
+        still: true,
+      ),
+    );
     await t.pumpAndSettle(); // would time out if the dots kept animating
     expect(find.bySemanticsLabel('Saving meal'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);

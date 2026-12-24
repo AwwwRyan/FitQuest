@@ -7,33 +7,21 @@ import 'motion.dart';
 const pagePadding = EdgeInsets.symmetric(horizontal: 20);
 
 class GradientCard extends StatelessWidget {
-  const GradientCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(20),
-  });
+  const GradientCard({super.key, required this.child, this.padding = const EdgeInsets.all(20)});
   final Widget child;
   final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: padding,
-    decoration: BoxDecoration(
-      gradient: Q.gradient,
-      borderRadius: BorderRadius.circular(Q.radius),
-    ),
+    decoration: BoxDecoration(gradient: Q.gradient, borderRadius: BorderRadius.circular(Q.radius)),
     child: child,
   );
 }
 
 /// Flat card on the card surface.
 class SurfaceCard extends StatelessWidget {
-  const SurfaceCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(16),
-    this.color = Q.card,
-  });
+  const SurfaceCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.color = Q.card});
   final Widget child;
   final EdgeInsets padding;
   final Color color;
@@ -41,10 +29,7 @@ class SurfaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: padding,
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(Q.radius),
-    ),
+    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(Q.radius)),
     child: child,
   );
 }
@@ -52,16 +37,11 @@ class SurfaceCard extends StatelessWidget {
 /// Full-bleed photo header with the navy scrim from the spec:
 /// ~0.1 alpha at the top, ~0.6 at 40%, solid navy at the bottom.
 class PhotoHeader extends StatelessWidget {
-  const PhotoHeader({
-    super.key,
-    required this.asset,
-    required this.child,
-    this.height = 280,
-    this.leading,
-  });
+  const PhotoHeader({super.key, required this.asset, required this.child, this.height = 280, this.leading});
   final String asset;
   final Widget child;
   final double height;
+
   /// Top-left action, e.g. the back button.
   final Widget? leading;
 
@@ -73,23 +53,14 @@ class PhotoHeader extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            'assets/images/$asset.jpg',
-            fit: BoxFit.cover,
-            cacheWidth: 1080,
-            excludeFromSemantics: true,
-          ),
+          Image.asset('assets/images/$asset.jpg', fit: BoxFit.cover, cacheWidth: 1080, excludeFromSemantics: true),
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 stops: const [0, 0.4, 1],
-                colors: [
-                  Q.bg.withValues(alpha: 0.1),
-                  Q.bg.withValues(alpha: 0.6),
-                  Q.bg,
-                ],
+                colors: [Q.bg.withValues(alpha: 0.1), Q.bg.withValues(alpha: 0.6), Q.bg],
               ),
             ),
           ),
@@ -98,8 +69,7 @@ class PhotoHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (leading != null)
-                  Align(alignment: Alignment.centerLeft, child: leading),
+                if (leading != null) Align(alignment: Alignment.centerLeft, child: leading),
                 const Spacer(),
                 child,
               ],
@@ -153,22 +123,14 @@ class PhotoCard extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.asset(
-                      'assets/images/$asset.jpg',
-                      fit: BoxFit.cover,
-                      cacheWidth: 700,
-                    ),
+                    Image.asset('assets/images/$asset.jpg', fit: BoxFit.cover, cacheWidth: 700),
                     DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           stops: const [0, 0.25, 1],
-                          colors: [
-                            Colors.transparent,
-                            Colors.transparent,
-                            Q.bg.withValues(alpha: 0.95),
-                          ],
+                          colors: [Colors.transparent, Colors.transparent, Q.bg.withValues(alpha: 0.95)],
                         ),
                       ),
                     ),
@@ -179,13 +141,7 @@ class PhotoCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(title, style: text.titleLarge),
-                          if (subtitle != null)
-                            Text(
-                              subtitle!,
-                              style: text.bodySmall?.copyWith(
-                                color: Q.textTertiary,
-                              ),
-                            ),
+                          if (subtitle != null) Text(subtitle!, style: text.bodySmall?.copyWith(color: Q.textTertiary)),
                         ],
                       ),
                     ),
@@ -211,12 +167,7 @@ class PhotoCard extends StatelessWidget {
 }
 
 class QProgressBar extends StatelessWidget {
-  const QProgressBar({
-    super.key,
-    required this.value,
-    this.height = 10,
-    this.semanticLabel,
-  });
+  const QProgressBar({super.key, required this.value, this.height = 10, this.semanticLabel});
   final double value; // 0..1
   final double height;
   final String? semanticLabel;
@@ -229,16 +180,10 @@ class QProgressBar extends StatelessWidget {
       borderRadius: BorderRadius.circular(height),
       child: TweenAnimationBuilder<double>(
         tween: Tween(end: value.clamp(0, 1).toDouble()),
-        duration: reducedMotion(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 700),
+        duration: reducedMotion(context) ? Duration.zero : const Duration(milliseconds: 700),
         curve: motionCurve,
-        builder: (_, v, _) => LinearProgressIndicator(
-          value: v,
-          minHeight: height,
-          backgroundColor: Q.track,
-          color: Q.lavender,
-        ),
+        builder: (_, v, _) =>
+            LinearProgressIndicator(value: v, minHeight: height, backgroundColor: Q.track, color: Q.lavender),
       ),
     ),
   );
@@ -247,13 +192,7 @@ class QProgressBar extends StatelessWidget {
 /// Row of equal pills, [filled] of [total] lit (quest progress, water cups).
 /// Segments fill left to right, one after another.
 class SegmentBar extends StatelessWidget {
-  const SegmentBar({
-    super.key,
-    required this.total,
-    required this.filled,
-    this.height = 10,
-    this.gap = 4,
-  });
+  const SegmentBar({super.key, required this.total, required this.filled, this.height = 10, this.gap = 4});
   final int total;
   final int filled;
   final double height;
@@ -265,9 +204,7 @@ class SegmentBar extends StatelessWidget {
     excludeSemantics: true,
     child: TweenAnimationBuilder<double>(
       tween: Tween(end: filled.toDouble()),
-      duration: reducedMotion(context)
-          ? Duration.zero
-          : Duration(milliseconds: 250 + 150 * filled),
+      duration: reducedMotion(context) ? Duration.zero : Duration(milliseconds: 250 + 150 * filled),
       curve: Curves.easeOut,
       builder: (_, v, _) => Row(
         children: [
@@ -282,10 +219,7 @@ class SegmentBar extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: FractionallySizedBox(
                     widthFactor: (v - i).clamp(0, 1).toDouble(),
-                    child: const ColoredBox(
-                      color: Q.lavender,
-                      child: SizedBox.expand(),
-                    ),
+                    child: const ColoredBox(color: Q.lavender, child: SizedBox.expand()),
                   ),
                 ),
               ),
@@ -304,12 +238,14 @@ class MiniTile extends StatelessWidget {
     required this.label,
     required this.value,
     this.sub,
+    this.spokenSub,
     this.onGradient = false,
   });
   final IconData icon;
   final String label;
   final String value;
   final String? sub; // e.g. "of 135 g"
+  final String? spokenSub; // read by screen readers instead of [sub] when the visible text leans on nearby context
   final bool onGradient; // darker inset when sitting on a gradient card
 
   @override
@@ -317,7 +253,7 @@ class MiniTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Expanded(
       child: Semantics(
-        label: '$label $value${sub == null ? '' : ' $sub'}',
+        label: '$label $value${(spokenSub ?? sub) == null ? '' : ' ${spokenSub ?? sub}'}',
         excludeSemantics: true,
         child: Container(
           padding: const EdgeInsets.all(12),
@@ -331,15 +267,8 @@ class MiniTile extends StatelessWidget {
               Icon(icon, size: 20, color: Q.lavender),
               const SizedBox(height: 8),
               Text(value, style: text.titleLarge),
-              Text(
-                label,
-                style: text.bodySmall?.copyWith(color: Q.textTertiary),
-              ),
-              if (sub != null)
-                Text(
-                  sub!,
-                  style: text.bodySmall?.copyWith(color: Q.textTertiary),
-                ),
+              Text(label, style: text.bodySmall?.copyWith(color: Q.textTertiary)),
+              if (sub != null) Text(sub!, style: text.bodySmall?.copyWith(color: Q.textTertiary)),
             ],
           ),
         ),
@@ -350,12 +279,7 @@ class MiniTile extends StatelessWidget {
 
 /// Friendly empty state used where a screen has no data yet.
 class EmptyNote extends StatelessWidget {
-  const EmptyNote({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.body,
-  });
+  const EmptyNote({super.key, required this.icon, required this.title, required this.body});
   final IconData icon;
   final String title;
   final String body;
@@ -376,10 +300,7 @@ class EmptyNote extends StatelessWidget {
               children: [
                 Text(title, style: text.titleMedium),
                 const SizedBox(height: 4),
-                Text(
-                  body,
-                  style: text.bodyMedium?.copyWith(color: Q.textSecondary),
-                ),
+                Text(body, style: text.bodyMedium?.copyWith(color: Q.textSecondary)),
               ],
             ),
           ),
@@ -400,10 +321,7 @@ class SectionTitle extends StatelessWidget {
     child: Row(
       children: [
         Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(title, style: Theme.of(context).textTheme.titleLarge),
-          ),
+          child: Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
         ),
         ?trailing,
       ],

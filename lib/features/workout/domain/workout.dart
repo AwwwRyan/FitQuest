@@ -34,11 +34,11 @@ class WorkoutEntry {
   String get summary {
     if (isStrength) {
       final w = weightKg ?? 0;
-      return w == 0 ? '$reps reps · bodyweight' : '$reps × ${_g(w)} kg';
+      return w == 0 ? '$reps reps · bodyweight' : '$reps × ${fmtKm(w)} kg';
     }
     final parts = [
-      if (distanceKm != null) '${_g(distanceKm!)} km',
-      if (durationS != null) _clock(durationS!),
+      if (distanceKm != null) '${fmtKm(distanceKm!)} km',
+      if (durationS != null) fmtClock(durationS!),
     ];
     return parts.join(' · ');
   }
@@ -75,9 +75,9 @@ class WorkoutEntry {
 }
 
 /// 2 decimals, trailing zeros dropped: 5.25 stays 5.25 (the table keeps km to 2 decimals).
-String _g(double v) => double.parse(v.toStringAsFixed(2)).toString().replaceAll(RegExp(r'\.0$'), '');
+String fmtKm(double v) => double.parse(v.toStringAsFixed(2)).toString().replaceAll(RegExp(r'\.0$'), '');
 
-String _clock(int s) {
+String fmtClock(int s) {
   final h = s ~/ 3600, m = (s % 3600) ~/ 60, sec = s % 60;
   final mm = m.toString().padLeft(h > 0 ? 2 : 1, '0'), ss = sec.toString().padLeft(2, '0');
   return h > 0 ? '$h:$mm:$ss' : '$mm:$ss';
@@ -180,17 +180,17 @@ List<String> newPrs({
   final lifts = liftBests(fresh);
   for (final e in lifts.entries) {
     final before = liftsBefore[e.key];
-    if (before != null && e.value > before) out.add('${e.key}: ${_g(e.value)} kg');
+    if (before != null && e.value > before) out.add('${e.key}: ${fmtKm(e.value)} kg');
   }
   final now = RunBests.from(fresh);
   if (now.longestKm != null && runsBefore.longestKm != null && now.longestKm! > runsBefore.longestKm!) {
-    out.add('longest run: ${_g(now.longestKm!)} km');
+    out.add('longest run: ${fmtKm(now.longestKm!)} km');
   }
   if (now.best5kS != null && runsBefore.best5kS != null && now.best5kS! < runsBefore.best5kS!) {
-    out.add('best 5K: ${_clock(now.best5kS!.round())}');
+    out.add('best 5K: ${fmtClock(now.best5kS!.round())}');
   }
   if (now.best10kS != null && runsBefore.best10kS != null && now.best10kS! < runsBefore.best10kS!) {
-    out.add('best 10K: ${_clock(now.best10kS!.round())}');
+    out.add('best 10K: ${fmtClock(now.best10kS!.round())}');
   }
   return out;
 }

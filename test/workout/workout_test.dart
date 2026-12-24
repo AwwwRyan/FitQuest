@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:questfit/features/workout/domain/workout.dart';
 
-WorkoutEntry lift(String n, int reps, double kg) => WorkoutEntry(kind: 'strength', exercise: n, reps: reps, weightKg: kg);
+WorkoutEntry lift(String n, int reps, double kg) =>
+    WorkoutEntry(kind: 'strength', exercise: n, reps: reps, weightKg: kg);
 WorkoutEntry run(double km, int s) => WorkoutEntry(kind: 'cardio', exercise: 'run', distanceKm: km, durationS: s);
 
 void main() {
@@ -16,7 +17,9 @@ void main() {
   test('lift PR is the heaviest weight; a first log or a tie is not a PR', () {
     final before = liftBests([lift('Bench Press', 5, 60), lift('bench press', 3, 70)]);
     expect(before['bench press'], 70);
-    expect(newPrs(fresh: [lift('bench press', 1, 72.5)], liftsBefore: before, runsBefore: const RunBests()), ['bench press: 72.5 kg']);
+    expect(newPrs(fresh: [lift('bench press', 1, 72.5)], liftsBefore: before, runsBefore: const RunBests()), [
+      'bench press: 72.5 kg',
+    ]);
     expect(newPrs(fresh: [lift('bench press', 8, 70)], liftsBefore: before, runsBefore: const RunBests()), isEmpty);
     expect(newPrs(fresh: [lift('squat', 5, 100)], liftsBefore: before, runsBefore: const RunBests()), isEmpty);
     expect(newPrs(fresh: [lift('pull up', 8, 0)], liftsBefore: {'pull up': 0}, runsBefore: const RunBests()), isEmpty);

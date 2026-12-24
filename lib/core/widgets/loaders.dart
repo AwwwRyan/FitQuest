@@ -68,34 +68,57 @@ class _StepLoaderState extends State<StepLoader> {
           borderRadius: BorderRadius.circular(Q.radius),
           border: Border.all(color: Q.white12),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Expanded(child: Text(widget.title, style: text.titleMedium)),
-            Text(pct, style: text.bodyMedium?.copyWith(color: Q.textSecondary, fontFeatures: const [FontFeature.tabularFigures()])),
-          ]),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(value: p, minHeight: 4, color: Q.lavender, backgroundColor: Q.white10),
-          ),
-          const SizedBox(height: 12),
-          for (final (i, label) in widget.steps.indexed)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(width: 28, height: 28, child: Center(child: _mark(i, still))),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const SizedBox(height: 3),
-                    Text(label, style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w600, color: i > widget.step ? Q.textSecondary : Q.text)),
-                    if (i == widget.step && phrase != null)
-                      Text(phrase, style: text.bodyMedium?.copyWith(color: Q.textSecondary)),
-                  ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(widget.title, style: text.titleMedium)),
+                Text(
+                  pct,
+                  style: text.bodyMedium?.copyWith(
+                    color: Q.textSecondary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
-              ]),
+              ],
             ),
-        ]),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: LinearProgressIndicator(value: p, minHeight: 4, color: Q.lavender, backgroundColor: Q.white10),
+            ),
+            const SizedBox(height: 12),
+            for (final (i, label) in widget.steps.indexed)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(width: 28, height: 28, child: Center(child: _mark(i, still))),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 3),
+                          Text(
+                            label,
+                            style: text.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: i > widget.step ? Q.textSecondary : Q.text,
+                            ),
+                          ),
+                          if (i == widget.step && phrase != null)
+                            Text(phrase, style: text.bodyMedium?.copyWith(color: Q.textSecondary)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -113,13 +136,21 @@ class _StepLoaderState extends State<StepLoader> {
     } else if (i == widget.step) {
       w = still
           ? const Icon(Icons.more_horiz, key: ValueKey('now'), color: Q.lavender)
-          : const SizedBox(key: ValueKey('now'), width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 3, color: Q.lavender));
+          : const SizedBox(
+              key: ValueKey('now'),
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 3, color: Q.lavender),
+            );
     } else {
       w = Container(
         key: const ValueKey('todo'),
         width: 18,
         height: 18,
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Q.white25, width: 2)),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: Q.white25, width: 2),
+        ),
       );
     }
     return AnimatedSwitcher(
@@ -191,29 +222,34 @@ class SkeletonRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: Q.white6,
-          borderRadius: BorderRadius.circular(Q.radius),
-          border: Border.all(color: Q.white12),
-        ),
-        child: Row(children: [
-          const Skeleton(width: 40, height: 40, radius: 12),
-          const SizedBox(width: 14),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (_, c) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    decoration: BoxDecoration(
+      color: Q.white6,
+      borderRadius: BorderRadius.circular(Q.radius),
+      border: Border.all(color: Q.white12),
+    ),
+    child: Row(
+      children: [
+        const Skeleton(width: 40, height: 40, radius: 12),
+        const SizedBox(width: 14),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (_, c) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Skeleton(width: c.maxWidth * wide, height: 14, radius: 7),
                 const SizedBox(height: 8),
                 Skeleton(width: c.maxWidth * 0.4, height: 12, radius: 6),
-              ]),
+              ],
             ),
           ),
-          const SizedBox(width: 14),
-          const Skeleton(width: 44, height: 14, radius: 7),
-        ]),
-      );
+        ),
+        const SizedBox(width: 14),
+        const Skeleton(width: 44, height: 14, radius: 7),
+      ],
+    ),
+  );
 }
 
 /// Placeholder list announced once to screen readers.
@@ -224,9 +260,13 @@ class SkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: label,
-        child: Column(children: [for (var i = 0; i < count; i++) SkeletonRow(wide: const [0.62, 0.48, 0.7, 0.55][i % 4])]),
-      );
+    label: label,
+    child: Column(
+      children: [
+        for (var i = 0; i < count; i++) SkeletonRow(wide: const [0.62, 0.48, 0.7, 0.55][i % 4]),
+      ],
+    ),
+  );
 }
 
 /// Busy state for a button (D-082): what is happening, three dots that pulse in turn, and a light sweep across
@@ -267,33 +307,47 @@ class _ButtonBusyState extends State<ButtonBusy> with SingleTickerProviderStateM
       builder: (_, _) {
         final t = _c.value;
         final x = -1.6 + 3.2 * t;
-        return Stack(fit: StackFit.expand, children: [
-          if (widget.sweep)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment(x - 0.5, 0),
-                  end: Alignment(x + 0.5, 0),
-                  colors: [Colors.white.withValues(alpha: 0), Colors.white.withValues(alpha: 0.45), Colors.white.withValues(alpha: 0)],
-                ),
-              ),
-            ),
-          Center(
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Flexible(child: text),
-              const SizedBox(width: 8),
-              for (var i = 0; i < 3; i++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Opacity(
-                    // each dot peaks a third of a cycle after the previous one
-                    opacity: 0.3 + 0.7 * (0.5 + 0.5 * math.cos(2 * math.pi * (t - i / 3))).clamp(0.0, 1.0),
-                    child: Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (widget.sweep)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment(x - 0.5, 0),
+                    end: Alignment(x + 0.5, 0),
+                    colors: [
+                      Colors.white.withValues(alpha: 0),
+                      Colors.white.withValues(alpha: 0.45),
+                      Colors.white.withValues(alpha: 0),
+                    ],
                   ),
                 ),
-            ]),
-          ),
-        ]);
+              ),
+            Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(child: text),
+                  const SizedBox(width: 8),
+                  for (var i = 0; i < 3; i++)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Opacity(
+                        // each dot peaks a third of a cycle after the previous one
+                        opacity: 0.3 + 0.7 * (0.5 + 0.5 * math.cos(2 * math.pi * (t - i / 3))).clamp(0.0, 1.0),
+                        child: Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
       },
     );
   }

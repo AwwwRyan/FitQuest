@@ -15,7 +15,13 @@ import 'package:questfit/features/profile/data/profile_repository.dart';
 import 'package:questfit/features/profile/domain/profile.dart';
 import 'package:questfit/features/profile/domain/targets.dart';
 import 'package:questfit/features/profile/presentation/profile_form_screen.dart';
+import 'package:questfit/features/progress/data/progress_repository.dart';
+import 'package:questfit/features/progress/domain/progress.dart';
+import 'package:questfit/features/progress/presentation/food_over_time_screen.dart';
 import 'package:questfit/features/progress/presentation/progress_screen.dart';
+import 'package:questfit/features/workout/domain/workout.dart';
+import 'package:questfit/features/quests/data/quest_repository.dart';
+import 'package:questfit/features/quests/domain/gamification.dart';
 import 'package:questfit/features/quests/presentation/quests_screen.dart';
 import 'package:questfit/features/workout/presentation/plan_screen.dart';
 import 'package:questfit/features/workout/domain/exercises.dart';
@@ -28,6 +34,72 @@ Future<void> _loadFonts() async {
     final l = FontLoader(f.key)..addFont(rootBundle.load('assets/fonts/${f.value}'));
     await l.load();
   }
+}
+
+/// Progress for [r] ending 23 Dec 2026: workouts, runs, meals, sleep and two weigh-ins.
+ProgressData sampleProgress(ProgressRange r) {
+  final today = DateTime(2026, 12, 23);
+  final p = periodFor(r, today), cmp = comparisonOf(r, p);
+  DayTotal day(DateTime d) => DayTotal(
+    day: d,
+    logged: d.day % 3 != 0,
+    meals: d.day % 3 != 0 ? 3 : 0,
+    kcal: 2100,
+    proteinG: 115,
+    sleepMin: d.day.isEven ? 430 : null,
+    trained: d.day % 2 == 1,
+    workouts: d.day % 2,
+    runKm: d.day % 4 == 1 ? 5.2 : 0,
+  );
+  List<DayTotal> span(DateTime a, DateTime b) => [for (var d = a; !d.isAfter(b); d = addDays(d, 1)) day(d)];
+  final grid = span(gridFrom(today), today);
+  return ProgressData(
+    range: r,
+    today: today,
+    period: p,
+    comparison: cmp,
+    current: span(p.start, p.end),
+    previous: span(cmp.start, cmp.end),
+    grid: {for (final t in grid) t.day: t},
+    weights: [(DateTime(2026, 12, 10), 72.6), (DateTime(2026, 12, 22), 72.4)],
+  );
+}
+
+const samplePrs = PrStats(
+  lifts: {'bench press': 62.5, 'squat': 80},
+  runs: RunBests(longestKm: 10.2, best5kS: 1660, best10kS: 3420),
+);
+
+/// A week in progress: one freeze quest done, two open, a few badges.
+Gamification sampleGame() {
+  final week = DateTime(2026, 12, 21);
+  Quest q(int slot, QuestKind k, int target, {bool freeze = false, DateTime? done}) => Quest(
+    weekStart: week,
+    slot: slot,
+    kind: k,
+    target: target,
+    last: target - 1,
+    why: 'You did ${target - 1} last week. One more.',
+    freeze: freeze,
+    completedOn: done,
+    createdDay: week,
+  );
+  final qs = [
+    q(1, QuestKind.train, 4, freeze: true),
+    q(2, QuestKind.protein, 5),
+    q(3, QuestKind.sleep, 3, done: DateTime(2026, 12, 23)),
+  ];
+  return Gamification(
+    streak: const StreakResult(current: 12, best: 12, held: 1, frozenDays: []),
+    week: week,
+    quests: qs,
+    progress: {
+      1: const QuestProgress(label: '3 / 4', fraction: 0.75),
+      2: const QuestProgress(label: '2 / 5', fraction: 0.4),
+      3: QuestProgress(label: '3 / 3', fraction: 1, completedOn: DateTime(2026, 12, 23)),
+    },
+    badges: {'first_log': DateTime(2026, 12, 1), 'streak_7': DateTime(2026, 12, 8), 'first_pr': DateTime(2026, 12, 10)},
+  );
 }
 
 void main() {
@@ -49,6 +121,7 @@ void main() {
     'body': const BodyScreen(),
     'quests': const QuestsScreen(),
     'progress': const ProgressScreen(),
+    'food over time': const FoodOverTimeScreen(),
     'log workout': const LogWorkoutScreen(),
     'log food': const LogFoodScreen(),
     'weekly plan': const PlanScreen(),
@@ -68,6 +141,16 @@ void main() {
             workoutRepositoryProvider.overrideWithValue(FakeWorkoutRepository()),
             profileProvider.overrideWith((ref) async => profile),
             latestWeightProvider.overrideWith((ref) async => 75.0),
+            gamificationProvider.overrideWith((ref) async => sampleGame()),
+            progressProvider.overrideWith((ref, r) async => sampleProgress(r)),
+            personalRecordsProvider.overrideWith((ref) async => samplePrs),
+            progressSummaryProvider.overrideWith(
+              (ref, r) async => Summary(const [
+                'You trained 2 more days than last week.',
+                'Protein landed near your target on most days with meals.',
+                'Sleep averaged just over 7 hours.',
+              ], DateTime(2026, 12, 23, 9)),
+            ),
           ],
         );
         addTearDown(c.dispose);

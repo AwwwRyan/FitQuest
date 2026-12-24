@@ -23,7 +23,7 @@ export async function authenticate(req: Request, db: SupabaseClient): Promise<Us
 }
 
 /** Daily limits per user (D-019). */
-export const LIMITS = { meal: 30, workout: 50, summary: 5 } as const;
+export const LIMITS = { meal: 30, workout: 50, summary: 5, quests: 5 } as const;
 
 /** True if a unit was available. Counts per local day, see take_ai_quota in the migration. */
 export async function takeQuota(db: SupabaseClient, userId: string, kind: keyof typeof LIMITS) {
