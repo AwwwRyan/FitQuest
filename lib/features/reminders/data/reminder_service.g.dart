@@ -131,4 +131,4 @@ final class ReminderSyncProvider
   }
 }
 
-String _$reminderSyncHash() => r'435279450194512340d36ed8b7d9f042b39bfa3b';
+String _$reminderSyncHash() => r'4ebb15ae0b3f0cfc20a4e86b1768394e9806af45';

@@ -21,6 +21,7 @@ part 'reminder_service.g.dart';
 // Local reminders (D-114, D-115, D-123). Settings live on the phone, per user id.
 
 final _plugin = FlutterLocalNotificationsPlugin();
+Future<void> _queue = Future.value(); // every cancel and schedule runs in order
 AndroidFlutterLocalNotificationsPlugin? get _android =>
     _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
@@ -48,7 +49,8 @@ Future<void> initNotifications() async {
 }
 
 /// Sign-out, account deletion or a lost session: nothing of this account may fire on the phone.
-Future<void> cancelAllReminders() => _plugin.cancelAll().catchError((_) {});
+/// Queued behind any scheduling run, so an older run can't re-add reminders after it.
+Future<void> cancelAllReminders() => _queue = _queue.then((_) => _plugin.cancelAll()).catchError((_) {});
 
 Future<bool> askNotificationPermission() async => await _android?.requestNotificationsPermission() ?? false;
 
@@ -83,21 +85,24 @@ class Reminders extends _$Reminders {
   }
 }
 
-Future<void> _queue = Future.value();
-
 /// Rebuilds the next 7 days of reminders whenever settings, the time zone, the plan or a log
 /// change; resume invalidates it for a new day. Idempotent: cancel all, schedule the plan.
 @Riverpod(keepAlive: true)
 Future<void> reminderSync(Ref ref) async {
+  final uid = ref.watch(authSessionProvider).value?.user.id;
+  final auth = ref.read(supabaseProvider).auth;
   final settings = await ref.watch(remindersProvider.future);
   final zone = ref.watch(profileProvider.select((p) => p.value?.timezone));
   if (zone == null || !ref.mounted) return;
   var list = const <PlannedReminder>[];
-  if (settings.on.isNotEmpty) {
+  if (uid != null && settings.on.isNotEmpty) {
     final plan = await ref.watch(planDaysProvider.future);
-    final today = ref.watch(gamificationProvider).value?.today;
-    final meals = ref.watch(todayMealsProvider).value ?? const [];
-    if (!ref.mounted) return; // a newer run has the newer data
+    final game = ref.watch(gamificationProvider);
+    final mealsAsync = ref.watch(todayMealsProvider);
+    // While these reload (a log, or another account) the old value is still shown: wait for the new one.
+    if (!ref.mounted || game.isLoading || mealsAsync.isLoading) return;
+    final today = game.value?.today;
+    final meals = mealsAsync.value ?? const [];
     list = planReminders(
       settings: settings,
       zone: zone,
@@ -113,6 +118,7 @@ Future<void> reminderSync(Ref ref) async {
   // Runs one after another, so an older run can't re-add what a newer one removed.
   _queue = _queue.then((_) async {
     await _plugin.cancelAll();
+    if (auth.currentUser?.id != uid) return; // signed out or switched since this run read its data
     for (final r in list) {
       await _plugin.zonedSchedule(
         id: r.id,

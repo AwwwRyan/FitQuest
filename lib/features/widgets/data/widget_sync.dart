@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
 import '../../../core/launch_route.dart';
 import '../../../core/time.dart';
+import '../../auth/data/auth_repository.dart';
 import '../../food/data/food_repository.dart';
 import '../../food/domain/meal.dart';
 import '../../profile/data/profile_repository.dart';
@@ -23,8 +25,10 @@ void listenWidgetLaunches() => HomeWidget.launches<String>((u) => u.path).listen
 
 Future<void> _queue = Future.value();
 
-/// One push at a time, so a sign-out clear can't be overtaken by an older update.
-Future<void> _push(Map<String, Object?> data) => _queue = _queue.then((_) async {
+/// One push at a time, so a sign-out clear can't be overtaken by an older update. A push of an
+/// account's data ([forUid]) is dropped if that account is no longer the one signed in.
+Future<void> _push(Map<String, Object?> data, {String? forUid}) => _queue = _queue.then((_) async {
+  if (forUid != null && Supabase.instance.client.auth.currentUser?.id != forUid) return;
   try {
     for (final e in data.entries) {
       await HomeWidget.saveWidgetData(e.key, e.value);
@@ -74,10 +78,14 @@ Future<void> clearWidgets() => _push({
 /// Pushes today's numbers whenever the game state (which follows every log), meals or targets change.
 @Riverpod(keepAlive: true)
 Future<void> widgetSync(Ref ref) async {
-  final g = ref.watch(gamificationProvider).value;
+  final uid = ref.watch(authSessionProvider).value?.user.id;
+  final game = ref.watch(gamificationProvider);
   final zone = ref.watch(profileProvider.select((p) => p.value?.timezone));
   final t = ref.watch(targetsProvider);
-  final meals = ref.watch(todayMealsProvider).value;
+  final mealsAsync = ref.watch(todayMealsProvider);
+  // While these reload (a log, or another account) the old value is still shown: wait for the new one.
+  if (uid == null || game.isLoading || mealsAsync.isLoading) return;
+  final g = game.value, meals = mealsAsync.value;
   if (g == null || zone == null || t == null || meals == null) return;
-  await _push(widgetData(g, zone, t.proteinG.round(), t.waterMl, meals));
+  await _push(widgetData(g, zone, t.proteinG.round(), t.waterMl, meals), forUid: uid);
 }

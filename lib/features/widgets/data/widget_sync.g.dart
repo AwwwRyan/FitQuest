@@ -44,4 +44,4 @@ final class WidgetSyncProvider
   }
 }
 
-String _$widgetSyncHash() => r'a1e4ce2402e6f1dfa4bb39c38cd1ba33ff46d5f8';
+String _$widgetSyncHash() => r'65cea647ddc079bc41c943a0e668abd256b25c19';
