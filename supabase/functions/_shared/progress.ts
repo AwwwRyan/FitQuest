@@ -61,6 +61,7 @@ export function weightChange(ws: Weight[], p: Period): number | null {
 }
 
 const round = (v: number) => Math.round(v);
+const hm = (m: number) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 /** Numbers only (D-104/D-105): never average calories, steps or active calories. */
@@ -86,7 +87,7 @@ export function aggregate(totals: DayTotal[], ws: Weight[], p: Period, today: st
       }
       : {}),
     nights: nights.length,
-    avg_sleep_min: sleep === null ? null : round(sleep),
+    avg_sleep: sleep === null ? null : hm(round(sleep)), // as the app shows it; the AI wrote "446 minutes" (D-109)
     nights_7h: nights.filter((d) => d.sleep_min! >= 420).length,
     weight_change_kg: weightChange(ws, p),
   };
@@ -103,7 +104,7 @@ export function validateInsights(raw: unknown): string[] {
   if (!Array.isArray(xs) || xs.length !== 3) throw new Error("need 3 insights");
   return xs.map((x) => {
     if (typeof x !== "string" || x.trim().length < 1 || x.trim().length > 140) throw new Error("bad insight");
-    return x.trim();
+    return x.trim().replace(/!+/g, ".");
   });
 }
 

@@ -13,7 +13,12 @@ part of 'progress_repository.dart';
 final progressRepositoryProvider = ProgressRepositoryProvider._();
 
 final class ProgressRepositoryProvider
-    extends $FunctionalProvider<ProgressRepository, ProgressRepository, ProgressRepository>
+    extends
+        $FunctionalProvider<
+          ProgressRepository,
+          ProgressRepository,
+          ProgressRepository
+        >
     with $Provider<ProgressRepository> {
   ProgressRepositoryProvider._()
     : super(
@@ -31,7 +36,9 @@ final class ProgressRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<ProgressRepository> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+  $ProviderElement<ProgressRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
   ProgressRepository create(Ref ref) {
@@ -40,11 +47,15 @@ final class ProgressRepositoryProvider
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(ProgressRepository value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<ProgressRepository>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ProgressRepository>(value),
+    );
   }
 }
 
-String _$progressRepositoryHash() => r'519614d80e052bfafb4889b6e22966d542d326a4';
+String _$progressRepositoryHash() =>
+    r'519614d80e052bfafb4889b6e22966d542d326a4';
 
 /// The selected range, kept for the app session (DESIGN.md "Progress").
 
@@ -52,7 +63,8 @@ String _$progressRepositoryHash() => r'519614d80e052bfafb4889b6e22966d542d326a4'
 final progressRangeSettingProvider = ProgressRangeSettingProvider._();
 
 /// The selected range, kept for the app session (DESIGN.md "Progress").
-final class ProgressRangeSettingProvider extends $NotifierProvider<ProgressRangeSetting, ProgressRange> {
+final class ProgressRangeSettingProvider
+    extends $NotifierProvider<ProgressRangeSetting, ProgressRange> {
   /// The selected range, kept for the app session (DESIGN.md "Progress").
   ProgressRangeSettingProvider._()
     : super(
@@ -74,11 +86,15 @@ final class ProgressRangeSettingProvider extends $NotifierProvider<ProgressRange
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(ProgressRange value) {
-    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<ProgressRange>(value));
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ProgressRange>(value),
+    );
   }
 }
 
-String _$progressRangeSettingHash() => r'ff86cd9b5dc1296b4f884a41b22589dd408c1515';
+String _$progressRangeSettingHash() =>
+    r'ff86cd9b5dc1296b4f884a41b22589dd408c1515';
 
 /// The selected range, kept for the app session (DESIGN.md "Progress").
 
@@ -90,7 +106,12 @@ abstract class _$ProgressRangeSetting extends $Notifier<ProgressRange> {
     final ref = this.ref as $Ref<ProgressRange, ProgressRange>;
     final element =
         ref.element
-            as $ClassProviderElement<AnyNotifier<ProgressRange, ProgressRange>, ProgressRange, Object?, Object?>;
+            as $ClassProviderElement<
+              AnyNotifier<ProgressRange, ProgressRange>,
+              ProgressRange,
+              Object?,
+              Object?
+            >;
     return element.handleCreate(ref, build);
   }
 }
@@ -107,13 +128,41 @@ final progressDaysProvider = ProgressDaysProvider._();
 final class ProgressDaysProvider
     extends
         $FunctionalProvider<
-          AsyncValue<({Map<DateTime, DayTotal> days, DateTime today, List<(DateTime, double)> weights})?>,
-          ({Map<DateTime, DayTotal> days, DateTime today, List<(DateTime, double)> weights})?,
-          FutureOr<({Map<DateTime, DayTotal> days, DateTime today, List<(DateTime, double)> weights})?>
+          AsyncValue<
+            ({
+              Map<DateTime, DayTotal> days,
+              DateTime today,
+              List<(DateTime, double)> weights,
+            })?
+          >,
+          ({
+            Map<DateTime, DayTotal> days,
+            DateTime today,
+            List<(DateTime, double)> weights,
+          })?,
+          FutureOr<
+            ({
+              Map<DateTime, DayTotal> days,
+              DateTime today,
+              List<(DateTime, double)> weights,
+            })?
+          >
         >
     with
-        $FutureModifier<({Map<DateTime, DayTotal> days, DateTime today, List<(DateTime, double)> weights})?>,
-        $FutureProvider<({Map<DateTime, DayTotal> days, DateTime today, List<(DateTime, double)> weights})?> {
+        $FutureModifier<
+          ({
+            Map<DateTime, DayTotal> days,
+            DateTime today,
+            List<(DateTime, double)> weights,
+          })?
+        >,
+        $FutureProvider<
+          ({
+            Map<DateTime, DayTotal> days,
+            DateTime today,
+            List<(DateTime, double)> weights,
+          })?
+        > {
   /// Every day any range, its comparison or the grid can show, read once when Progress opens so
   /// switching range never waits on the network (CALCULATIONS.md "Progress").
   ProgressDaysProvider._()
@@ -132,11 +181,24 @@ final class ProgressDaysProvider
 
   @$internal
   @override
-  $FutureProviderElement<({Map<DateTime, DayTotal> days, DateTime today, List<(DateTime, double)> weights})?>
+  $FutureProviderElement<
+    ({
+      Map<DateTime, DayTotal> days,
+      DateTime today,
+      List<(DateTime, double)> weights,
+    })?
+  >
   $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
 
   @override
-  FutureOr<({Map<DateTime, DayTotal> days, DateTime today, List<(DateTime, double)> weights})?> create(Ref ref) {
+  FutureOr<
+    ({
+      Map<DateTime, DayTotal> days,
+      DateTime today,
+      List<(DateTime, double)> weights,
+    })?
+  >
+  create(Ref ref) {
     return progressDays(ref);
   }
 }
@@ -151,17 +213,24 @@ final progressProvider = ProgressFamily._();
 /// Totals for the range and the period before it, plus the workout grid, cut from [progressDays].
 
 final class ProgressProvider
-    extends $FunctionalProvider<AsyncValue<ProgressData?>, ProgressData?, FutureOr<ProgressData?>>
+    extends
+        $FunctionalProvider<
+          AsyncValue<ProgressData?>,
+          ProgressData?,
+          FutureOr<ProgressData?>
+        >
     with $FutureModifier<ProgressData?>, $FutureProvider<ProgressData?> {
   /// Totals for the range and the period before it, plus the workout grid, cut from [progressDays].
-  ProgressProvider._({required ProgressFamily super.from, required ProgressRange super.argument})
-    : super(
-        retry: null,
-        name: r'progressProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  ProgressProvider._({
+    required ProgressFamily super.from,
+    required ProgressRange super.argument,
+  }) : super(
+         retry: null,
+         name: r'progressProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$progressHash();
@@ -175,7 +244,9 @@ final class ProgressProvider
 
   @$internal
   @override
-  $FutureProviderElement<ProgressData?> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+  $FutureProviderElement<ProgressData?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
   FutureOr<ProgressData?> create(Ref ref) {
@@ -198,7 +269,8 @@ String _$progressHash() => r'53de4c5b1e371696edcdd53470cd9aaa4db94583';
 
 /// Totals for the range and the period before it, plus the workout grid, cut from [progressDays].
 
-final class ProgressFamily extends $Family with $FunctionalFamilyOverride<FutureOr<ProgressData?>, ProgressRange> {
+final class ProgressFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<ProgressData?>, ProgressRange> {
   ProgressFamily._()
     : super(
         retry: null,
@@ -210,7 +282,8 @@ final class ProgressFamily extends $Family with $FunctionalFamilyOverride<Future
 
   /// Totals for the range and the period before it, plus the workout grid, cut from [progressDays].
 
-  ProgressProvider call(ProgressRange range) => ProgressProvider._(argument: range, from: this);
+  ProgressProvider call(ProgressRange range) =>
+      ProgressProvider._(argument: range, from: this);
 
   @override
   String toString() => r'progressProvider';
@@ -225,7 +298,9 @@ final personalRecordsProvider = PersonalRecordsProvider._();
 /// Lift and run bests over all workouts. Shares gamification's cached fold (GameMemo), so the
 /// history is read once per workouts change; weights are read too so the cached bench rule stays right.
 
-final class PersonalRecordsProvider extends $FunctionalProvider<AsyncValue<PrStats?>, PrStats?, FutureOr<PrStats?>>
+final class PersonalRecordsProvider
+    extends
+        $FunctionalProvider<AsyncValue<PrStats?>, PrStats?, FutureOr<PrStats?>>
     with $FutureModifier<PrStats?>, $FutureProvider<PrStats?> {
   /// Lift and run bests over all workouts. Shares gamification's cached fold (GameMemo), so the
   /// history is read once per workouts change; weights are read too so the cached bench rule stays right.
@@ -245,7 +320,8 @@ final class PersonalRecordsProvider extends $FunctionalProvider<AsyncValue<PrSta
 
   @$internal
   @override
-  $FutureProviderElement<PrStats?> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+  $FutureProviderElement<PrStats?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
   FutureOr<PrStats?> create(Ref ref) {
@@ -262,17 +338,21 @@ final progressSummaryProvider = ProgressSummaryFamily._();
 
 /// The saved summary for this range and period; null when there is none or it can't be read.
 
-final class ProgressSummaryProvider extends $FunctionalProvider<AsyncValue<Summary?>, Summary?, FutureOr<Summary?>>
+final class ProgressSummaryProvider
+    extends
+        $FunctionalProvider<AsyncValue<Summary?>, Summary?, FutureOr<Summary?>>
     with $FutureModifier<Summary?>, $FutureProvider<Summary?> {
   /// The saved summary for this range and period; null when there is none or it can't be read.
-  ProgressSummaryProvider._({required ProgressSummaryFamily super.from, required ProgressRange super.argument})
-    : super(
-        retry: null,
-        name: r'progressSummaryProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  ProgressSummaryProvider._({
+    required ProgressSummaryFamily super.from,
+    required ProgressRange super.argument,
+  }) : super(
+         retry: null,
+         name: r'progressSummaryProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$progressSummaryHash();
@@ -286,7 +366,8 @@ final class ProgressSummaryProvider extends $FunctionalProvider<AsyncValue<Summa
 
   @$internal
   @override
-  $FutureProviderElement<Summary?> $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+  $FutureProviderElement<Summary?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
   FutureOr<Summary?> create(Ref ref) {
@@ -309,7 +390,8 @@ String _$progressSummaryHash() => r'2ae687dbab5c534f03c5df6d68a8ee68f60fc1a5';
 
 /// The saved summary for this range and period; null when there is none or it can't be read.
 
-final class ProgressSummaryFamily extends $Family with $FunctionalFamilyOverride<FutureOr<Summary?>, ProgressRange> {
+final class ProgressSummaryFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<Summary?>, ProgressRange> {
   ProgressSummaryFamily._()
     : super(
         retry: null,
@@ -321,7 +403,8 @@ final class ProgressSummaryFamily extends $Family with $FunctionalFamilyOverride
 
   /// The saved summary for this range and period; null when there is none or it can't be read.
 
-  ProgressSummaryProvider call(ProgressRange range) => ProgressSummaryProvider._(argument: range, from: this);
+  ProgressSummaryProvider call(ProgressRange range) =>
+      ProgressSummaryProvider._(argument: range, from: this);
 
   @override
   String toString() => r'progressSummaryProvider';

@@ -270,7 +270,7 @@ PrStats prStats(List<HistoryWorkout> history, List<(DateTime, double)> weights) 
       best10kS: _minN(runs.best10kS, now.best10kS),
     );
     for (final e in w.entries) {
-      if (!e.isStrength && e.valid && e.exercise.trim().toLowerCase() == 'run' && e.distanceKm != null) {
+      if (!e.isStrength && e.valid && exerciseKey(e.exercise) == 'run' && e.distanceKm != null) {
         runKm += e.distanceKm!;
       }
     }

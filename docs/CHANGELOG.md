@@ -71,6 +71,30 @@
 - Bugs fixed on the phone: sheets hidden under the floating nav bar (now on the root navigator), water toast delay, DST week grouping, Done on an unchanged time counted as an edit, Health Connect sync rerunning on every profile change.
 - Tests: 103 passing (17 skipped), `dart analyze` clean.
 
+### Pro promotion and fixes (2026-12-24, D-118)
+- Free users see Pro on Home (hideable card), under the AI actions in Log food and Log workout, in the Progress summary slot once the free summary is used, and in a toast after each free AI log ("2 free AI meals left this week"). Price shown: "From ₹300 a month" from Play.
+- Paywall gets the running hero photo. Profile/Settings rows: values and arrows aligned to the right edge.
+- AI bench rerun (D-083): text meals 94%, workouts 89%, answered photos all pass.
+- Review fixes (D-119): purchases re-checked each launch so none is refunded unconfirmed; delete-account cancels any Play subscription; free-try refund across midnight UTC; teaser hidden after subscribing; lapsed-subscription copy; whole-rupee per-month prices; Settings gets Send feedback (support email), progress on Sign out / Delete, and the shared back button.
+- Phone test fixes: "Log it by hand" on the free-tries sheet now opens manual entry (the summary gets "Not now"); a meal typed by hand shows "Your meal" without Re-analyse; the faint line under photo headers is gone (the fade now reaches 1 dp past the edge).
+
+### Phase 8b (built, not deployed, 2026-12-24)
+- QuestFit Pro (D-116, D-117): migration `20261229000000_phase8b_pro.sql` (entitlements, weekly free tries per hashed Google account, `grant_pro`), Edge Function `verify-purchase`, Pro/free gate in every AI function (402 `pro_required`), `delete-account` cancels a Play renewal first.
+- App: `/pro` paywall with Play's prices and renewal terms, Restore, Manage subscription; Settings "QuestFit Pro" row; "free AI tries used" sheet on Log food, Log workout and the AI summary. Packages `in_app_purchase` 3.3.2, `in_app_purchase_android` 0.5.5.
+- Tests: Deno 43 (Play states, re-check, ownership, free/Pro gate), Flutter 167.
+
+### Phase 8a (in progress, 2026-12-24)
+- Settings screen (D-114): Health Connect, time zone (use phone zone), What the AI sees, privacy and terms links, version, licences, sign out, delete. Profile keeps body, targets and training. Packages `url_launcher` 6.3.3 and `package_info_plus` 10.2.2.
+
+### Before Phase 8 (2026-12-24)
+- Exercise names that differ only by a plural are one lift (D-109); migration `20261228000000_exercise_name_key.sql` merges old rows (not pushed yet, SETUP.md 12).
+- AI wording (D-110): zero-week quests get a fixed "A fresh start this week" reason, candidates carry their unit phrase, sleep goes to the summary as "7h 05m", no exclamation marks. Needs a function deploy.
+- Food review (D-111): grams rescale from the hand-edited item, limits shown on each field, Re-analyse asks before replacing edits.
+- Ponytail debt ledger for the whole repo in KNOWN_ISSUES; open PLAN items ticked.
+- Back on a tab returns to Home; on Home a second Back closes the app (D-112). Tested on the phone.
+- Toasts are solid with a lavender outline so they stand out from the page (D-113).
+- Profile form: Save changes / Create profile no longer plays a late half-masked entrance when scrolled to; it is simply there.
+
 ### Phase 7 (in progress, 2026-12-23)
 - Spec egm-reviewed; fixes and the Health Connect sleep answer in D-105.
 - Migration `20261227000000_phase7_summaries.sql`: `summaries`, RLS on, written by the service role only.

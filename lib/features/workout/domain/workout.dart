@@ -1,5 +1,19 @@
 double? _nn(Object? v) => (v as num?)?.toDouble();
 
+/// Stored form and grouping key of an exercise name (D-109): lowercase, trimmed, single spaces, and the last
+/// word made singular ("Calf Raises " → "calf raise", "push-ups" → "push-up", "sit ups" → "sit up").
+/// Words that only look plural stay ("press", "tennis", "pilates", "aerobics", "abs"). The D-109 migration
+/// applies the same rule in SQL to rows saved before it.
+String exerciseKey(String name) {
+  final s = name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  final w = s.split(' ').last;
+  if (const {'abs', 'pilates'}.contains(w) || RegExp(r'(ics|ss|is|us)$').hasMatch(w)) return s;
+  if (w.length >= 4 && w.endsWith('ies')) return '${s.substring(0, s.length - 3)}y';
+  if (RegExp(r'(ch|sh|x|ss)es$').hasMatch(w)) return s.substring(0, s.length - 2);
+  if (w.length >= 3 && w.endsWith('s')) return s.substring(0, s.length - 1);
+  return s;
+}
+
 /// One strength set or one cardio effort (D-013).
 class WorkoutEntry {
   const WorkoutEntry({
@@ -54,7 +68,7 @@ class WorkoutEntry {
 
   factory WorkoutEntry.fromJson(Map<String, dynamic> j) => WorkoutEntry(
     kind: j['kind'] as String,
-    exercise: j['exercise'] as String,
+    exercise: exerciseKey(j['exercise'] as String), // rows saved before D-109 and AI parses
     reps: (j['reps'] as num?)?.toInt(),
     weightKg: _nn(j['weight_kg']),
     distanceKm: _nn(j['distance_km']),
@@ -66,7 +80,7 @@ class WorkoutEntry {
     'user_id': userId,
     'position': position,
     'kind': kind,
-    'exercise': exercise.trim().toLowerCase(),
+    'exercise': exerciseKey(exercise),
     'reps': isStrength ? reps : null,
     'weight_kg': isStrength ? ((weightKg ?? 0) * 10).round() / 10 : null,
     'distance_km': isStrength ? null : distanceKm,
@@ -113,16 +127,19 @@ class Workout {
 }
 
 class ParsedWorkout {
-  const ParsedWorkout({required this.title, required this.entries, required this.provider, required this.model});
+  const ParsedWorkout({required this.title, required this.entries, required this.provider, required this.model, this.freeLeft});
   final String? title, provider, model;
   final List<WorkoutEntry> entries;
+
+  /// Free AI workouts left this week; null for Pro (D-118).
+  final int? freeLeft;
 }
 
 /// Indices of [entries] grouped by exercise, in order of first appearance.
 List<(String, List<int>)> groupByExercise(List<WorkoutEntry> entries) {
   final groups = <String, List<int>>{};
   for (var i = 0; i < entries.length; i++) {
-    groups.putIfAbsent(entries[i].exercise.trim().toLowerCase(), () => []).add(i);
+    groups.putIfAbsent(exerciseKey(entries[i].exercise), () => []).add(i);
   }
   return [for (final g in groups.entries) (g.key, g.value)];
 }
@@ -137,7 +154,7 @@ Map<String, double> liftBests(Iterable<WorkoutEntry> entries) {
   for (final e in entries) {
     final w = ((e.weightKg ?? 0) * 10).round() / 10; // compare as stored (0.1 kg)
     if (!e.isStrength || w <= 0 || !e.valid) continue;
-    final k = e.exercise.trim().toLowerCase();
+    final k = exerciseKey(e.exercise);
     if (w > (best[k] ?? 0)) best[k] = w;
   }
   return best;
@@ -153,7 +170,7 @@ class RunBests {
   factory RunBests.from(Iterable<WorkoutEntry> entries) {
     double? longest, b5, b10;
     for (final e in entries) {
-      if (e.isStrength || e.exercise.trim().toLowerCase() != _runKey || !e.valid) continue;
+      if (e.isStrength || exerciseKey(e.exercise) != _runKey || !e.valid) continue;
       final raw = e.distanceKm, t = e.durationS;
       if (raw == null) continue;
       final d = (raw * 100).round() / 100; // as stored (0.01 km)

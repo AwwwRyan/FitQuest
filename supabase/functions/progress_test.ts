@@ -29,7 +29,7 @@ Deno.test("aggregate: today's half-logged food is left out; no average calories 
   assertEquals(a, {
     days: 3, days_logged: 3, workouts: 1, workout_days: 1, run_km: 5,
     meal_days: 2, avg_protein_g: 110, kcal_in_range_days: 1, protein_hit_days: 1, water_hit_days: 1,
-    nights: 2, avg_sleep_min: 415, nights_7h: 1, weight_change_kg: null,
+    nights: 2, avg_sleep: "6h 55m", nights_7h: 1, weight_change_kg: null,
   });
   const msg = summaryUserMessage("lose", "week", a, a);
   for (const banned of ["kcal\"", "steps", "9000"]) assertEquals(msg.includes(banned), false, banned);
@@ -54,4 +54,8 @@ Deno.test("insights: exactly 3 strings of 1-140 characters", () => {
 Deno.test("local date follows the zone; unknown zone is UTC", () => {
   assertEquals(localDate("2026-12-21T20:00:00Z", "Asia/Kolkata"), "2026-12-22");
   assertEquals(localDate("2026-12-21T20:00:00Z", "Not/AZone"), "2026-12-21");
+});
+
+Deno.test("insights: '!' becomes '.'", () => {
+  assertEquals(validateInsights({ insights: ["Great week!", "Keep going!!", "Sleep held."] })[0], "Great week.");
 });

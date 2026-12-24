@@ -14,8 +14,9 @@ part 'food_repository.g.dart';
 
 /// A failure with a message that is safe to show the user.
 class FoodError implements Exception {
-  const FoodError(this.message);
+  const FoodError(this.message, {this.proRequired = false});
   final String message;
+  final bool proRequired; // 402: this week's free AI tries are used (D-117)
   @override
   String toString() => message;
 }
@@ -41,11 +42,12 @@ class FoodRepository {
         provider: ai['provider'] as String,
         model: ai['model'] as String,
         raw: ai['raw'] as String,
+        freeLeft: d['free_left'] as int?,
       );
     } on FunctionException catch (e) {
       final d = e.details;
       final msg = d is Map && d['error'] is Map ? (d['error'] as Map)['message'] as String? : null;
-      throw FoodError(msg ?? "We couldn't analyse that meal. Try again or enter it by hand.");
+      throw FoodError(msg ?? "We couldn't analyse that meal. Try again or enter it by hand.", proRequired: e.status == 402);
     } catch (_) {
       throw const FoodError("We couldn't reach the server. Check your connection and try again.");
     }

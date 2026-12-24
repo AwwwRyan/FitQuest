@@ -193,7 +193,8 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
         autovalidateMode: AutovalidateMode.onUserInteraction,
         child: ListView(
           padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 20, 20, 40),
-          children: staggered([
+          children: [
+            ...staggered([
             Row(
               children: [
                 if (widget.editing) ...[
@@ -375,14 +376,16 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
                 child: Text(_error!, style: text.bodyMedium?.copyWith(color: Q.error)),
               ),
             ],
-            const SizedBox(height: 22),
-            GlossyButton(
-              label: widget.editing ? 'Save changes' : 'Create profile',
-              busyLabel: widget.editing ? 'Saving changes' : 'Creating profile',
-              busy: _saving,
-              onPressed: _save,
-            ),
           ]),
+          // Not staggered: the list builds it only when scrolled near, so its entrance played late and half-masked.
+          const SizedBox(height: 22),
+          GlossyButton(
+            label: widget.editing ? 'Save changes' : 'Create profile',
+            busyLabel: widget.editing ? 'Saving changes' : 'Creating profile',
+            busy: _saving,
+            onPressed: _save,
+          ),
+        ],
         ),
       ),
     );

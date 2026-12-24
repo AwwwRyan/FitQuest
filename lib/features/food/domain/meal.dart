@@ -163,8 +163,18 @@ class Meal {
 
 /// What `analyze-meal` returns, ready for the review screen.
 class AiMeal {
-  const AiMeal({required this.items, required this.assumptions, required this.provider, required this.model, required this.raw});
+  const AiMeal({
+    required this.items,
+    required this.assumptions,
+    required this.provider,
+    required this.model,
+    required this.raw,
+    this.freeLeft,
+  });
   final List<FoodItem> items;
   final List<String> assumptions;
   final String provider, model, raw;
+
+  /// Free AI meals left this week; null for Pro (D-118).
+  final int? freeLeft;
 }

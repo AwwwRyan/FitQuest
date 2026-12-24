@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../pro/presentation/pro_promo.dart';
+import '../../pro/presentation/pro_screen.dart';
 import '../../../core/dictation.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/voice_vocab.dart';
@@ -202,8 +204,10 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
         _assumptions = ai.assumptions;
         _stage = _Stage.review;
       });
+      showFreeLeftToast(context, ai.freeLeft, 'AI meal');
     } on FoodError catch (e) {
       _fail(e.message);
+      if (e.proRequired && mounted) showProSheet(context, onManual: _manual);
     } catch (_) {
       _fail("We couldn't upload the photo. Check your connection and try again.");
     }
@@ -231,7 +235,7 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
         : _items[index];
     final r = await showGlassSheet<Object>(
       context,
-      builder: (_) => _ItemSheet(item: start, isNew: index == null),
+      builder: (_) => ItemSheet(item: start, isNew: index == null),
     );
     if (!mounted) return;
     if (r == null) return; // dismissed
@@ -445,6 +449,8 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
       if (_stage == _Stage.input) ...[
         const SizedBox(height: 16),
         GlossyButton(label: 'Analyse meal', onPressed: _canAnalyse ? _analyse : null),
+        const SizedBox(height: 6),
+        const AiUseNote(free: 'Uses 1 of your 3 free AI meals a week.'),
         const SectionTitle('High-protein ideas'),
         SizedBox(
           height: 150,
@@ -474,8 +480,8 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
     return [
       Row(
         children: [
-          Expanded(child: Text('AI estimate', style: text.titleMedium)),
-          Text('Tap a row to edit', style: text.bodySmall?.copyWith(color: Q.textSecondary)),
+          Expanded(child: Text(_ai == null ? 'Your meal' : 'AI estimate', style: text.titleMedium)),
+          if (_items.isNotEmpty) Text('Tap a row to edit', style: text.bodySmall?.copyWith(color: Q.textSecondary)),
         ],
       ),
       const SizedBox(height: 12),
@@ -501,7 +507,8 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
         ],
       ),
       const SizedBox(height: 12),
-      Text('Estimates only. Adjust if you know better.', style: text.bodySmall?.copyWith(color: Q.textSecondary)),
+      if (_ai != null)
+        Text('Estimates only. Adjust if you know better.', style: text.bodySmall?.copyWith(color: Q.textSecondary)),
       for (final a in _assumptions) Text('• $a', style: text.bodySmall?.copyWith(color: Q.textSecondary)),
       if (!_itemsValid && _items.isNotEmpty)
         Padding(
@@ -511,21 +518,35 @@ class _LogFoodScreenState extends ConsumerState<LogFoodScreen> {
       const SizedBox(height: 20),
       Row(
         children: [
-          Expanded(
-            child: GlassButton(
-              label: 'Re-analyse',
-              onPressed: () {
-                if (_saving) return;
-                setState(() {
-                  _items = [];
-                  _ai = null;
-                  _assumptions = [];
-                  _stage = _Stage.input;
-                });
-              },
+          // Typed by hand (AI failed or no tries left): nothing to re-analyse.
+          if (_ai != null) ...[
+            Expanded(
+              child: GlassButton(
+                label: 'Re-analyse',
+                onPressed: () async {
+                  if (_saving) return;
+                  if (_items.any((i) => i.edited)) {
+                    final ok = await showGlassConfirm(
+                      context,
+                      title: 'Re-analyse this meal?',
+                      message: 'Your edits and the items you added will be replaced.',
+                      confirmLabel: 'Re-analyse',
+                      cancelLabel: 'Keep my edits',
+                      icon: Icons.refresh,
+                    );
+                    if (!ok || !mounted) return;
+                  }
+                  setState(() {
+                    _items = [];
+                    _ai = null;
+                    _assumptions = [];
+                    _stage = _Stage.input;
+                  });
+                },
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: GlossyButton(label: 'Save meal', busyLabel: 'Saving meal', busy: _saving, onPressed: _itemsValid ? _save : null),
           ),
@@ -581,17 +602,21 @@ class _ItemRow extends StatelessWidget {
 }
 
 /// Edit one item. Grams rescale the nutrients until one of them is typed by hand (Q-009).
-class _ItemSheet extends StatefulWidget {
-  const _ItemSheet({required this.item, required this.isNew});
+@visibleForTesting
+class ItemSheet extends StatefulWidget {
+  const ItemSheet({super.key, required this.item, required this.isNew});
   final FoodItem item;
   final bool isNew;
 
   @override
-  State<_ItemSheet> createState() => _ItemSheetState();
+  State<ItemSheet> createState() => _ItemSheetState();
 }
 
-class _ItemSheetState extends State<_ItemSheet> {
+class _ItemSheetState extends State<ItemSheet> {
   late FoodItem _it = widget.item;
+  // Grams rescale from here, never from a half-typed value ("1" on the way to "150" would round small
+  // values to 0). Moves forward only when a nutrient is typed by hand (Q-009).
+  late FoodItem _base = widget.item;
   bool _touched = false; // a new item shows no error before the first keystroke
   late final _name = TextEditingController(text: _it.name);
   late final _grams = TextEditingController(text: _g(_it.grams));
@@ -602,7 +627,15 @@ class _ItemSheetState extends State<_ItemSheet> {
 
   double? _num(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
   bool get _gramsOk => (_num(_grams.text) ?? 0) > 0;
-  bool get _ok => _gramsOk && _name.text.trim().isNotEmpty;
+  // The table's limits (meal_items checks), so a typo can't make a meal that never saves.
+  static String? _max(TextEditingController c, double max) =>
+      (double.tryParse(c.text.trim().replaceAll(',', '.')) ?? 0) > max ? 'Max ${max.round()}' : null;
+  String? get _gramsError =>
+      !_gramsOk ? 'Enter grams above 0' : _max(_grams, 5000) ?? (_it.fiberG > 200 ? 'Fibre would pass 200 g' : null);
+  bool get _ok =>
+      _gramsError == null &&
+      _name.text.trim().isNotEmpty &&
+      [_max(_kcal, 5000), _max(_p, 500), _max(_c, 1000), _max(_f, 500)].every((e) => e == null);
 
   @override
   void dispose() {
@@ -615,8 +648,7 @@ class _ItemSheetState extends State<_ItemSheet> {
   void _onGrams(String s) {
     final g = _num(s);
     setState(() {
-      if (g == null || g <= 0) return; // keep old numbers, flag the field
-      _it = _it.withGrams(g);
+      _it = g == null || g <= 0 ? _base : _base.withGrams(g); // empty or 0: the old numbers come back
       _kcal.text = _g(_it.kcal);
       _p.text = _g(_it.proteinG);
       _c.text = _g(_it.carbsG);
@@ -632,6 +664,7 @@ class _ItemSheetState extends State<_ItemSheet> {
       fatG: _num(_f.text) ?? 0,
       edited: true,
     );
+    _base = _it;
   });
 
   Widget _field(TextEditingController c, String label, {VoidCallback? onChanged, String? error}) => Expanded(
@@ -671,19 +704,19 @@ class _ItemSheetState extends State<_ItemSheet> {
             const SizedBox(height: 8),
             Row(
               children: [
-                _field(_grams, 'Grams', onChanged: () => _onGrams(_grams.text), error: _gramsOk ? null : 'Enter grams above 0'),
+                _field(_grams, 'Grams', onChanged: () => _onGrams(_grams.text), error: _gramsError),
                 const SizedBox(width: 12),
-                _field(_kcal, 'kcal', onChanged: _onNutrient),
+                _field(_kcal, 'kcal', onChanged: _onNutrient, error: _max(_kcal, 5000)),
               ],
             ),
             const SizedBox(height: 12),
             Row(
               children: [
-                _field(_p, 'Protein g', onChanged: _onNutrient),
+                _field(_p, 'Protein g', onChanged: _onNutrient, error: _max(_p, 500)),
                 const SizedBox(width: 8),
-                _field(_c, 'Carbs g', onChanged: _onNutrient),
+                _field(_c, 'Carbs g', onChanged: _onNutrient, error: _max(_c, 1000)),
                 const SizedBox(width: 8),
-                _field(_f, 'Fat g', onChanged: _onNutrient),
+                _field(_f, 'Fat g', onChanged: _onNutrient, error: _max(_f, 500)),
               ],
             ),
             const SizedBox(height: 20),

@@ -1,6 +1,6 @@
 # QuestFit
 
-Free, Android-only gamified workout and food tracker. Flutter + Supabase. Planned for Play Store later. Full spec decisions live in `/docs`; read `docs/DECISIONS.md` and `docs/PLAN.md` before starting work.
+Android-only gamified workout and food tracker: free, with an optional QuestFit Pro subscription for the AI features (D-116). Flutter + Supabase. Planned for Play Store later. Full spec decisions live in `/docs`; read `docs/DECISIONS.md` and `docs/PLAN.md` before starting work.
 
 ## Stack (summary; details in docs/DECISIONS.md)
 - App: Flutter, Android only, minSdk 26. Riverpod (codegen), go_router, freezed + json_serializable, fl_chart, image_picker, flutter_image_compress, speech_to_text, `health`. Pin versions. Folders: `lib/features/<feature>/{data,domain,presentation}`, shared code in `lib/core`.

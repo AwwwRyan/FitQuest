@@ -25,7 +25,6 @@
 - **Sign-in "Continue with Google"** is a custom white pill with Google's G. DESIGN_SPEC asks for Google's official button assets and branding rules; check them before Play Store.
 - **Home**: avatar button is done (Phase 1b); the "Goal: maintain" label and quest card restyle from AthHome.dc.html are not.
 - **Glass looks (soft/glossy) pill is fixed 42 dp high** inside a 50 dp track; labels at 1.5x text size were checked, 2x was not.
-- **/ponytail-debt not run** (it runs at the end of a phase).
 - **Profile photo not built.** Avatar is an initial only; upload, storage bucket and policy come with Phase 2 (D-058). The form's avatar has no + badge for the same reason.
 - **Delete account and data is a stub** (snackbar). Real deletion needs a service-role Edge Function in Phase 2; the Play Store in-app deletion link in Phase 8.
 - **Profile stat tiles are 0** until workouts, streaks and badges exist (Phases 4 and 6). Health Connect row and "Training since" line are omitted.
@@ -89,5 +88,18 @@
 ## Phase 7 shortcuts
 - Progress reads up to two years of `day_totals` (2 calls) and all weight entries when it opens, so range switches are instant. Fine for one person's data; read weights by date range if that list gets long.
 - The AI summary's calorie and protein hits use today's targets for the whole period (as in Phase 6).
-- Exercise names only lowercase and trim (D-066), so "calf raises" and "calf raise" are two lifts in Personal records and PR badges. Seen on the phone with dummy data; plural/synonym matching would need a new rule (ask the user).
+- Exercise names merge only plurals (D-109): "push ups" and "push-up", or "db press" and "dumbbell press", are still two lifts. Needs a synonym list if it bites.
+- The quest reason allows 120 characters while the prompt asks for under 90; the card wraps to 2 lines at most at 1x. A cardio quest with 0.4 km last week shows "none" (rounded).
 - The small month calendars (3M, 6M, Year) use dots of about 9 dp: readable as a pattern, not tappable per day (no per-day action exists).
+
+## Ponytail debt ledger (2026-12-24, whole repo)
+`/ponytail-debt`: 7 `shortcut:` markers, all with a trigger, all listed in the phase sections above (food and workout saves not one transaction; Home kcal never negative; Progress reads every weight; the app writes its own completions and badges; PR check reads 500 runs and one query per lift; "last time" looks at 30 workouts). Covers Phases 2-7.
+
+## Phase 8b (QuestFit Pro)
+- No Play real-time notifications: a refund or lapse ends Pro at the next AI call after a day at most (re-check after 24 h). Trigger: add a `play-notifications` function if refunds matter.
+- `free_ai_usage` rows are never pruned (one per account, day and kind used). Trigger: prune rows older than 7 days if the table grows past ~1M rows.
+- Delete account cancels the Play renewal only when the stored row says it auto-renews; a renewal re-enabled in Play since the last check can be missed (the row is re-checked daily).
+- No in-app plan switching: subscribers change plans in Google Play.
+- Free tries left are shown only after an AI log (toast), not before. Trigger: a `free_left` read endpoint if users ask.
+- The Home card's "Hide for a week" is stored per device, not per account.
+- Until `FREE_TRIES_KEY` is set, free users' AI calls fail with a server error (SETUP.md 13).

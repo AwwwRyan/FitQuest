@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../pro/presentation/pro_promo.dart';
+import '../../pro/presentation/pro_screen.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/time.dart';
 import '../../../core/widgets/glass.dart';
@@ -650,6 +652,7 @@ class _AiSummary extends ConsumerStatefulWidget {
 class _AiSummaryState extends ConsumerState<_AiSummary> {
   int? _step; // null = idle
   Timer? _timer;
+  bool _locked = false; // free summary used this week (402): the slot shows the Pro teaser (D-118)
 
   @override
   void dispose() {
@@ -669,7 +672,12 @@ class _AiSummaryState extends ConsumerState<_AiSummary> {
       if (!mounted) return; // gone mid-call: the summary is saved and is read again next time
       ref.invalidate(progressSummaryProvider(range));
     } on ProgressError catch (e) {
-      showGlassToast(messenger, e.message, icon: Icons.error_outline);
+      if (e.proRequired && mounted) {
+        // No summary yet: the slot becomes the teaser. One showing: keep it, explain in the sheet.
+        ref.read(progressSummaryProvider(range)).value == null ? setState(() => _locked = true) : showProSheet(context);
+      } else {
+        showGlassToast(messenger, e.message, icon: Icons.error_outline);
+      }
     } finally {
       _timer?.cancel();
       if (mounted) setState(() => _step = null);
@@ -685,6 +693,8 @@ class _AiSummaryState extends ConsumerState<_AiSummary> {
     final zone = ref.watch(profileProvider.select((p) => p.value?.timezone));
     final small = text.bodySmall?.copyWith(color: Q.textTertiary);
 
+    // isFreeUser: someone who subscribes from the teaser and comes back gets the button again.
+    if (_locked && summary == null && isFreeUser(ref)) return ProSummaryTeaser(rangeLabel: range.label);
     if (_step != null) {
       return StepLoader(
         title: 'Summarising ${range.label}',

@@ -1,7 +1,8 @@
 // POST { range, targets? } -> { insights, period_start, created_at } (API.md "progress-summary", D-017, D-104, D-105)
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { googlePlay, type Play } from "../_shared/play.ts";
 import { askValidated, ProviderError, RateLimitError, route } from "../_shared/ai.ts";
-import { admin, authenticate, fail, json, limitReached, readJson, refundQuota, takeQuota } from "../_shared/http.ts";
+import { admin, authenticate, fail, json, type Pool, readJson, refundQuota, takeQuota } from "../_shared/http.ts";
 import { SUMMARY_SYSTEM } from "../_shared/prompts.ts";
 import {
   aggregate, comparisonOf, localDate, periodFor, type Range, RANGES, sha256, summaryUserMessage, validateInsights,
@@ -18,6 +19,7 @@ export const deps = {
       global: { headers: { Authorization: req.headers.get("Authorization")! } },
     }),
   ask: askValidated,
+  play: googlePlay as Play,
 };
 
 export async function handle(req: Request, d = deps): Promise<Response> {
@@ -39,7 +41,7 @@ export async function handle(req: Request, d = deps): Promise<Response> {
   // The caller's own token: RLS and auth.uid() apply to every read (user_id filters too, belt and braces).
   const me = d.me(req);
 
-  let unitTaken = false;
+  let pool: Pool | null = null;
   try {
     const { data: profile, error: pe } = await me.from("profiles").select("timezone, goal").eq("id", user.id).maybeSingle();
     if (pe) throw pe;
@@ -82,8 +84,9 @@ export async function handle(req: Request, d = deps): Promise<Response> {
       return json(row);
     }
 
-    if (!(await takeQuota(db, user.id, "summary"))) return limitReached("AI summaries");
-    unitTaken = true;
+    const got = await takeQuota(db, user, "summary", d.play);
+    if (got instanceof Response) return got;
+    pool = got;
     const { value, used } = await d.ask(
       route("workout", false), SUMMARY_SYSTEM, [{ type: "text", text: message }], 2048, validateInsights,
     );
@@ -96,9 +99,9 @@ export async function handle(req: Request, d = deps): Promise<Response> {
   } catch (e) {
     console.error("progress-summary failed", e instanceof Error ? e.message : (e as { code?: string })?.code);
     // Only a provider or network failure is not the user's doing; bad output still costs a unit.
-    if (unitTaken && e instanceof ProviderError) await refundQuota(db, user.id, "summary");
+    if (pool && e instanceof ProviderError) await refundQuota(db, user, "summary", pool);
     if (e instanceof RateLimitError) return fail(503, "busy", "Lots of people are using AI right now. Try again in a minute.");
-    if (unitTaken) return fail(502, "ai_failed", "We couldn't write a summary right now. Try again later.");
+    if (pool) return fail(502, "ai_failed", "We couldn't write a summary right now. Try again later.");
     return fail(500, "server_error", "Something went wrong. Please try again.");
   }
 }

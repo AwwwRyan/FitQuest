@@ -1,6 +1,6 @@
 // POST { text: string } -> { title, entries, ai: { provider, model } }
 import { askValidated, ProviderError, RateLimitError, route } from "../_shared/ai.ts";
-import { admin, authenticate, fail, json, limitReached, readJson, refundQuota, takeQuota } from "../_shared/http.ts";
+import { admin, authenticate, fail, freeLeft, json, type Pool, readJson, refundQuota, takeQuota } from "../_shared/http.ts";
 import { WORKOUT_SYSTEM } from "../_shared/prompts.ts";
 import { validateWorkout } from "../_shared/schemas.ts";
 
@@ -16,8 +16,10 @@ Deno.serve(async (req) => {
   if (!text) return fail(400, "bad_request", "Describe your workout first.");
   if (text.length > 2000) return fail(400, "bad_request", "Keep it under 2000 characters.");
 
+  let pool: Pool | Response;
   try {
-    if (!(await takeQuota(db, user.id, "workout"))) return limitReached("workout parsing");
+    pool = await takeQuota(db, user, "workout");
+    if (pool instanceof Response) return pool;
   } catch (e) {
     console.error("quota failed", e instanceof Error ? e.message : e);
     return fail(500, "server_error", "Something went wrong. Please try again.");
@@ -32,11 +34,11 @@ Deno.serve(async (req) => {
       // No refund: junk input must not be free to retry.
       return fail(422, "no_workout", "That doesn't look like a workout. Try listing exercises, sets and reps.");
     }
-    return json({ ...value, ai: { provider: used.provider, model: used.model } });
+    return json({ ...value, ai: { provider: used.provider, model: used.model }, ...freeLeft(pool) });
   } catch (e) {
     console.error("parse-workout failed", e instanceof Error ? e.message : e);
     // Only a provider or network failure is not the user's doing; bad output still costs a unit.
-    if (e instanceof ProviderError) await refundQuota(db, user.id, "workout");
+    if (e instanceof ProviderError) await refundQuota(db, user, "workout", pool);
     if (e instanceof RateLimitError) {
       return fail(503, "busy", "Lots of people are logging right now. Try again in a minute.");
     }

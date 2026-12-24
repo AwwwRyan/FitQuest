@@ -2,10 +2,12 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../theme/tokens.dart';
 import '../widgets/glass.dart';
+import '../widgets/glass_kit.dart';
 import '../widgets/motion.dart';
 
 /// Keeps every tab alive (like an IndexedStack) and fades the newly selected one in.
@@ -81,6 +83,7 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
   static const _edge = 14.0, _lift = 16.0, _plus = 68.0, _gap = 10.0;
   late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
   bool _open = false;
+  bool _exitArmed = false; // true while the "press back again" toast shows
 
   @override
   void dispose() {
@@ -102,20 +105,43 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
     context.push(route);
   }
 
+  /// Back: closes quick add, then returns to Home, then on Home needs a second press while the toast shows.
+  void _back() {
+    if (_open) return _set(false);
+    if (widget.shell.currentIndex != 0) return widget.shell.goBranch(0);
+    if (_exitArmed) {
+      SystemNavigator.pop();
+      return;
+    }
+    _exitArmed = true;
+    showGlassToast(ScaffoldMessenger.of(context), 'Press back again to close the app', icon: Icons.logout)
+        .closed
+        .then((_) => _exitArmed = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final navBottom = MediaQuery.paddingOf(context).bottom + _lift;
     final shell = widget.shell;
     return PopScope(
-      canPop: !_open,
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _set(false);
+        if (!didPop) _back();
       },
       child: Scaffold(
         body: Stack(
           fit: StackFit.expand,
           children: [
-            shell,
+            // Each tab's navigator reports "can't pop" after a switch; on Android with predictive back that
+            // report reaches the system last and Back would close the app. The shell always handles Back.
+            NotificationListener<NavigationNotification>(
+              onNotification: (n) {
+                if (n.canHandlePop) return false;
+                const NavigationNotification(canHandlePop: true).dispatch(context);
+                return true;
+              },
+              child: shell,
+            ),
             // Navy fade so nav labels keep 4.5:1 when a bright photo scrolls underneath.
             Positioned(
               left: 0,

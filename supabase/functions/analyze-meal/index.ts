@@ -1,6 +1,6 @@
 // POST { photo_path?: string, note?: string } -> { items, assumptions, ai: { provider, model, raw } }
 import { askValidated, ProviderError, RateLimitError, route } from "../_shared/ai.ts";
-import { admin, authenticate, fail, json, limitReached, readJson, refundQuota, takeQuota } from "../_shared/http.ts";
+import { admin, authenticate, fail, freeLeft, json, type Pool, readJson, refundQuota, takeQuota } from "../_shared/http.ts";
 import { MEAL_SYSTEM } from "../_shared/prompts.ts";
 import { validateMeal } from "../_shared/schemas.ts";
 import { encodeBase64 } from "jsr:@std/encoding@1/base64";
@@ -39,8 +39,10 @@ Deno.serve(async (req) => {
   }
   content.push({ type: "text", text: note ? `Note from the user: ${note}` : "No note. Estimate from the photo." });
 
+  let pool: Pool | Response;
   try {
-    if (!(await takeQuota(db, user.id, "meal"))) return limitReached("meal analyses");
+    pool = await takeQuota(db, user, "meal");
+    if (pool instanceof Response) return pool;
   } catch (e) {
     console.error("quota failed", e instanceof Error ? e.message : e);
     return fail(500, "server_error", "Something went wrong. Please try again.");
@@ -53,11 +55,11 @@ Deno.serve(async (req) => {
       // No refund: junk input must not be free to retry.
       return fail(422, "no_food", "We couldn't find any food. Try another photo or describe the meal.");
     }
-    return json({ ...value, ai: { provider: used.provider, model: used.model, raw } });
+    return json({ ...value, ai: { provider: used.provider, model: used.model, raw }, ...freeLeft(pool) });
   } catch (e) {
     console.error("analyze-meal failed", e instanceof Error ? e.message : e);
     // Only a provider or network failure is not the user's doing; bad output still costs a unit.
-    if (e instanceof ProviderError) await refundQuota(db, user.id, "meal");
+    if (e instanceof ProviderError) await refundQuota(db, user, "meal", pool);
     if (e instanceof RateLimitError) {
       return fail(503, "busy", "Lots of people are logging right now. Try again in a minute.");
     }

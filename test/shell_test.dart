@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,7 @@ import 'package:questfit/features/profile/presentation/profile_form_screen.dart'
 import 'package:questfit/features/profile/presentation/profile_screen.dart';
 import 'package:questfit/features/progress/presentation/progress_screen.dart';
 import 'package:questfit/features/quests/presentation/quests_screen.dart';
+import 'package:questfit/features/settings/presentation/settings_screen.dart';
 import 'package:questfit/features/auth/data/auth_repository.dart';
 import 'package:questfit/core/time.dart';
 
@@ -128,6 +130,36 @@ void main() {
     expect(find.text('food screen'), findsOneWidget);
   });
 
+  testWidgets('back goes to Home, then needs a second press to close the app', (t) async {
+    final calls = <String>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (m) async {
+      calls.add(m.method == 'SystemNavigator.setFrameworkHandlesBack' ? 'handlesBack:${m.arguments}' : m.method);
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpWidget(_shellApp());
+    await t.pumpAndSettle();
+
+    await t.tap(find.bySemanticsLabel('Body'));
+    await t.pumpAndSettle();
+    // Android (predictive back) sends Back to Flutter only while the last report says it handles it.
+    expect(calls.lastWhere((c) => c.startsWith('handlesBack')), 'handlesBack:true');
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.text('Hi, Aryan'), findsOneWidget);
+    expect(calls, isNot(contains('SystemNavigator.pop')));
+
+    await t.binding.handlePopRoute();
+    await t.pump();
+    expect(find.text('Press back again to close the app'), findsOneWidget);
+    expect(calls, isNot(contains('SystemNavigator.pop')));
+
+    await t.binding.handlePopRoute();
+    await t.pump();
+    expect(calls, contains('SystemNavigator.pop'));
+  });
+
   testWidgets('shell meets tap-target and label guidelines', (t) async {
     final handle = t.ensureSemantics();
     await t.pumpWidget(_shellApp());
@@ -157,8 +189,14 @@ void main() {
     expect(find.text('75 kg'), findsOneWidget);
     expect(find.text('${k.proteinG} g'), findsOneWidget);
     expect(find.text(litres(k.waterMl)), findsOneWidget);
+    expect(find.bySemanticsLabel('Settings'), findsOneWidget);
+  });
+
+  testWidgets('settings: delete account asks first; time zone shown', (t) async {
+    await t.pumpWidget(await _app(const SettingsScreen()));
+    await t.pumpAndSettle();
+    expect(find.text('Asia/Kolkata'), findsWidgets);
     await t.scrollUntilVisible(find.text('Delete account and data'), 300, scrollable: find.byType(Scrollable).first);
-    await t.drag(find.byType(ListView), const Offset(0, -200));
     await t.pumpAndSettle();
     await t.tap(find.text('Delete account and data'));
     await t.pumpAndSettle();
@@ -166,6 +204,15 @@ void main() {
     await t.tap(find.text('Keep my account'));
     await t.pumpAndSettle();
     expect(find.text('Delete your account?'), findsNothing);
+  });
+
+  testWidgets('settings screen meets tap-target and label guidelines', (t) async {
+    final handle = t.ensureSemantics();
+    await t.pumpWidget(await _app(const SettingsScreen()));
+    await t.pumpAndSettle();
+    await expectLater(t, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+    handle.dispose();
   });
 
   testWidgets('profile screen meets tap-target and label guidelines', (t) async {

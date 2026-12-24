@@ -79,7 +79,7 @@ Deno.test("fallback: 3 different kinds with template reasons", () => {
   const c = candidates(weeks(Array(7).fill(day())), T);
   const p = randomPicks(c, () => 0);
   assertEquals(new Set(p.map((x) => x.kind)).size, 3);
-  assertEquals(p[0].why, "A first step for this week.");
+  assertEquals(p[0].why, "A fresh start this week: aim for 2 days with anything logged.");
 });
 
 Deno.test("rewards: biggest step-up gets the freeze, ties go to the lower slot, earned badges become freezes", () => {
@@ -111,4 +111,15 @@ Deno.test("steps numbers never reach the AI; the steps reason is always the temp
   assertEquals(msg.includes("steps: available"), true);
   const r = assignRewards([{ kind: "steps", why: "AI text" }], c, new Set(), "ai");
   assertEquals(r[0].why, templateWhy(c.find((x) => x.kind === "steps")!));
+});
+
+Deno.test("a zero last week gets the app's reason and is sent as none; '!' never reaches the user", () => {
+  const c = candidates(weeks(Array(7).fill(day())), T);
+  const train = c.find((x) => x.kind === "train")!;
+  assertEquals(questsUserMessage("maintain", c).includes("train (days trained): last week none, target 2"), true);
+  const r = assignRewards([{ kind: "train", why: "AI text" }], c, new Set(), "ai");
+  assertEquals(r[0].why, "A fresh start this week: aim for 2 days trained.");
+  assertEquals(templateWhy(train), r[0].why);
+  const picks = validatePicks({ quests: [{ kind: "log", why: "Go!" }, { kind: "train", why: "a" }, { kind: "weight", why: "b" }] }, c);
+  assertEquals(picks[0].why, "Go.");
 });

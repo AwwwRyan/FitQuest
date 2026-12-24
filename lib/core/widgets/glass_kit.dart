@@ -476,28 +476,34 @@ Future<bool?> showGlassChoice(
 
 /// Floating glass toast at the bottom. Pass the messenger when the screen may be closing.
 /// [action] adds one text button (e.g. Undo, D-087); tapping it closes the toast.
-void showGlassToast(
+ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showGlassToast(
   ScaffoldMessengerState messenger,
   String message, {
   IconData icon = Icons.check_circle_outline,
   String? action,
   VoidCallback? onAction,
 }) {
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        padding: EdgeInsets.zero,
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, Q.navClearance), // above the floating nav and save bars
-        // TalkBack users need longer to reach an action (Android's own toasts do the same).
-        duration: Duration(
-          seconds: (action == null ? 4 : 6) * (MediaQuery.of(messenger.context).accessibleNavigation ? 2 : 1),
-        ),
-        content: GlassPanel(
+  messenger.hideCurrentSnackBar();
+  return messenger.showSnackBar(
+    SnackBar(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      padding: EdgeInsets.zero,
+      behavior: SnackBarBehavior.floating,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, Q.navClearance), // above the floating nav and save bars
+      // TalkBack users need longer to reach an action (Android's own toasts do the same).
+      duration: Duration(
+        seconds: (action == null ? 4 : 6) * (MediaQuery.of(messenger.context).accessibleNavigation ? 2 : 1),
+      ),
+      // Raised fill, lavender edge and a shadow: the plain glass panel melted into the navy page.
+      content: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Q.raised,
           borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Q.lavender.withValues(alpha: 0.8), width: 1.5),
+          boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 8))],
+        ),
+        child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           child: Row(
             children: [
@@ -521,7 +527,8 @@ void showGlassToast(
           ),
         ),
       ),
-    );
+    ),
+  );
 }
 
 /// A value between minus and plus glass buttons; tapping the value opens typing. "—" = not set.

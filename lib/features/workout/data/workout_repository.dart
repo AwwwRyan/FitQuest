@@ -9,8 +9,9 @@ part 'workout_repository.g.dart';
 
 /// A failure with a message that is safe to show the user.
 class WorkoutError implements Exception {
-  const WorkoutError(this.message);
+  const WorkoutError(this.message, {this.proRequired = false});
   final String message;
+  final bool proRequired; // 402: this week's free AI tries are used (D-117)
   @override
   String toString() => message;
 }
@@ -29,11 +30,12 @@ class WorkoutRepository {
         entries: (d['entries'] as List).cast<Map<String, dynamic>>().map(WorkoutEntry.fromJson).toList(),
         provider: ai['provider'] as String?,
         model: ai['model'] as String?,
+        freeLeft: d['free_left'] as int?,
       );
     } on FunctionException catch (e) {
       final d = e.details;
       final msg = d is Map && d['error'] is Map ? (d['error'] as Map)['message'] as String? : null;
-      throw WorkoutError(msg ?? "We couldn't read that workout. Try again or enter it by hand.");
+      throw WorkoutError(msg ?? "We couldn't read that workout. Try again or enter it by hand.", proRequired: e.status == 402);
     } catch (_) {
       throw const WorkoutError("We couldn't reach the server. Check your connection and try again.");
     }
@@ -49,7 +51,7 @@ class WorkoutRepository {
   }) async {
     final keys = {
       for (final e in fresh)
-        if (e.isStrength) e.exercise.trim().toLowerCase(),
+        if (e.isStrength) exerciseKey(e.exercise),
     };
     final lifts = <String, double>{};
     for (final k in keys) {
@@ -66,7 +68,7 @@ class WorkoutRepository {
       if (rows.isNotEmpty) lifts[k] = (rows.first['weight_kg'] as num).toDouble();
     }
     var runs = const RunBests();
-    if (fresh.any((e) => !e.isStrength && e.exercise.trim().toLowerCase() == 'run')) {
+    if (fresh.any((e) => !e.isStrength && exerciseKey(e.exercise) == 'run')) {
       final rows = await _c
           .from('workout_entries')
           .select('kind, exercise, distance_km, duration_s')

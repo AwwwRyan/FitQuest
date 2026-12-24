@@ -74,7 +74,7 @@ export function validatePicks(raw: unknown, cands: Candidate[]): Pick[] {
     if (typeof kind !== "string" || !allowed.has(kind as Kind) || seen.has(kind)) throw new Error("bad kind");
     if (typeof why !== "string" || why.trim().length < 1 || why.trim().length > 120) throw new Error("bad why");
     seen.add(kind);
-    return { kind: kind as Kind, why: why.trim() };
+    return { kind: kind as Kind, why: why.trim().replace(/!+/g, ".") }; // calm coach voice, no exclamation marks
   });
 }
 
@@ -89,7 +89,8 @@ export function randomPicks(cands: Candidate[], rand: (n: number) => number): Pi
 }
 
 export function templateWhy(c: Candidate): string {
-  if (c.last === 0) return "A first step for this week.";
+  // Nothing last week: never quote a zero back at the person (D-109).
+  if (c.last === 0) return `A fresh start this week: aim for ${c.target} ${PHRASE[c.kind]}.`;
   switch (c.kind) {
     case "sleep": return `Last week: ${c.last} nights of 7 h or more. Aim for ${c.target}.`;
     case "cardio": return `Last week: ${c.last} km. About 10% more.`;
@@ -103,8 +104,8 @@ export function templateWhy(c: Candidate): string {
 export function assignRewards(picks: Pick[], cands: Candidate[], earnedKinds: Set<string>, source: "ai" | "rules"): QuestRow[] {
   const rows = picks.map((p, i) => {
     const c = cands.find((c) => c.kind === p.kind)!;
-    // Steps numbers never reach the AI (D-105), so its reason is always the template.
-    return { ...c, slot: i + 1, why: c.kind === "steps" ? templateWhy(c) : p.why, source };
+    // Steps numbers never reach the AI (D-105), and a zero last week is never quoted (D-109): template reasons.
+    return { ...c, slot: i + 1, why: c.kind === "steps" || c.last === 0 ? templateWhy(c) : p.why, source };
   });
   let hardest = 0;
   rows.forEach((r, i) => {
@@ -132,12 +133,14 @@ export const addDays = (iso: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-const UNIT: Record<Kind, string> = {
-  log: "days", train: "days", protein: "days", water: "days", sleep: "nights", calories: "days",
-  weight: "days", cardio: "km", steps: "steps a day",
+const PHRASE: Record<Kind, string> = {
+  log: "days with anything logged", train: "days trained", protein: "days at the protein target",
+  water: "days at the water target", sleep: "nights of 7 h or more",
+  calories: "days with calories within 10% of the target", weight: "days weighed", cardio: "km of cardio",
+  steps: "steps a day",
 };
 export const questsUserMessage = (goal: string, cands: Candidate[]) =>
   `Goal: ${goal}\nCandidates:\n` +
   cands.map((c) => c.kind === "steps"
     ? "steps: available (numbers are private; write a short generic reason)"
-    : `${c.kind}: last week ${c.last} ${UNIT[c.kind]}, target ${c.target} ${UNIT[c.kind]}`).join("\n");
+    : `${c.kind} (${PHRASE[c.kind]}): last week ${c.last === 0 ? "none" : c.last}, target ${c.target}`).join("\n");

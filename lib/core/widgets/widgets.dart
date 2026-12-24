@@ -37,8 +37,20 @@ class SurfaceCard extends StatelessWidget {
 /// Full-bleed photo header with the navy scrim from the spec:
 /// ~0.1 alpha at the top, ~0.6 at 40%, solid navy at the bottom.
 class PhotoHeader extends StatelessWidget {
-  const PhotoHeader({super.key, required this.asset, required this.child, this.height = 280, this.leading});
+  const PhotoHeader({
+    super.key,
+    required this.asset,
+    required this.child,
+    this.height = 280,
+    this.leading,
+    this.alignment = Alignment.center,
+    this.zoom = 1,
+  });
   final String asset;
+
+  /// Framing: [zoom] scales the photo around [alignment] (e.g. to crop a subject the way sign-in does).
+  final Alignment alignment;
+  final double zoom;
   final Widget child;
   final double height;
 
@@ -52,15 +64,33 @@ class PhotoHeader extends StatelessWidget {
       height: height + top,
       child: Stack(
         fit: StackFit.expand,
+        clipBehavior: Clip.none,
         children: [
-          Image.asset('assets/images/$asset.jpg', fit: BoxFit.cover, cacheWidth: 1080, excludeFromSemantics: true),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: const [0, 0.4, 1],
-                colors: [Q.bg.withValues(alpha: 0.1), Q.bg.withValues(alpha: 0.6), Q.bg],
+          ClipRect(
+            child: Transform.scale(
+              scale: zoom,
+              alignment: alignment,
+              child: Image.asset(
+                'assets/images/$asset.jpg',
+                fit: BoxFit.cover,
+                alignment: alignment,
+                cacheWidth: zoom > 1 ? 1170 : 1080,
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
+          // 1 dp past the bottom: on a fractional edge the photo's clip and the fade both half-cover
+          // the last pixel row, and a faint line of photo leaked through.
+          Positioned.fill(
+            bottom: -1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0, 0.4, 1],
+                  colors: [Q.bg.withValues(alpha: 0.1), Q.bg.withValues(alpha: 0.6), Q.bg],
+                ),
               ),
             ),
           ),

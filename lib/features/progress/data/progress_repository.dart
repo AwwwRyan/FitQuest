@@ -17,8 +17,9 @@ import '../domain/progress.dart';
 part 'progress_repository.g.dart';
 
 class ProgressError implements Exception {
-  const ProgressError(this.message);
+  const ProgressError(this.message, {this.proRequired = false});
   final String message;
+  final bool proRequired; // 402: this week's free AI tries are used (D-117)
   @override
   String toString() => message;
 }
@@ -59,7 +60,7 @@ class ProgressRepository {
     } on FunctionException catch (e) {
       final d = e.details;
       final msg = d is Map && d['error'] is Map ? (d['error'] as Map)['message'] as String? : null;
-      throw ProgressError(msg ?? "We couldn't write a summary right now. Try again later.");
+      throw ProgressError(msg ?? "We couldn't write a summary right now. Try again later.", proRequired: e.status == 402);
     } catch (_) {
       throw const ProgressError("We couldn't reach the server. Check your connection and try again.");
     }

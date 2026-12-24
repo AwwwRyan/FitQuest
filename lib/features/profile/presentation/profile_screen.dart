@@ -3,16 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../body/data/health_sync.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/glass.dart';
-import '../../../core/widgets/glass_kit.dart';
 import '../../../core/widgets/motion.dart';
-import '../../auth/data/auth_repository.dart';
 import '../../quests/data/quest_repository.dart';
 import '../../workout/data/workout_repository.dart';
 import '../data/profile_repository.dart';
 import '../domain/targets.dart';
+import 'info_rows.dart';
 
 const _activityName = {
   ActivityLevel.sedentary: 'Sedentary',
@@ -24,22 +22,6 @@ const _activityName = {
 const _goalName = {Goal.lose: 'Lose', Goal.maintain: 'Maintain', Goal.gain: 'Gain'};
 
 String _num(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
-
-class _Row {
-  const _Row(this.label, this.value, {this.highlight = false, this.edit = false, this.route, this.tab = false});
-  final bool tab; // route is a bottom-nav tab: go there instead of pushing
-  final String label;
-  final String value;
-  final bool highlight;
-  final bool edit; // tapping opens the edit form
-  final String? route; // or another screen
-}
-
-String _hcText(HcState s) => switch (s.status) {
-      HcStatus.connected => s.granted.length < HealthService.types.length ? 'Connected · some access' : 'Connected',
-      HcStatus.needsInstall => 'Needs install',
-      _ => 'Not connected',
-    };
 
 /// Read-only summary of the profile, opened from the Home avatar (Profile.dc.html).
 class ProfileScreen extends ConsumerWidget {
@@ -53,38 +35,28 @@ class ProfileScreen extends ConsumerWidget {
     final game = ref.watch(gamificationProvider).value;
     final t = ref.watch(targetsProvider);
     final planDays = ref.watch(planDaysProvider).value?.length ?? 0;
-    final hc = ref.watch(healthStateProvider).value;
     if (p == null) return const Scaffold();
 
-    final sections = <(String, List<_Row>)>[
-      (
-        'Body',
-        [
-          _Row('Height', '${_num(p.heightCm)} cm', edit: true),
-          _Row('Weight', weight == null ? '—' : '${_num(weight)} kg', edit: true),
-          _Row('Date of birth', DateFormat('d MMM yyyy').format(p.dateOfBirth), edit: true),
-          _Row('Sex', p.sex == Sex.male ? 'Male' : 'Female', edit: true),
-        ],
-      ),
-      (
-        'Goals and targets',
-        [
-          _Row('Goal', _goalName[p.goal]!, highlight: true, edit: true),
-          _Row('Activity level', _activityName[p.activityLevel]!, edit: true),
-          _Row('Calories', t == null ? '—' : '${NumberFormat.decimalPattern().format(t.kcal)} kcal'),
-          _Row('Protein', t == null ? '—' : '${t.proteinG} g'),
-          _Row('Water', t == null ? '—' : litres(t.waterMl)),
-        ],
-      ),
-      ('Training', [_Row('Weekly plan', planDays == 0 ? 'Not set' : '$planDays days a week', route: '/plan')]),
-      (
-        'App',
-        [
-          if (hc != null && hc.status != HcStatus.unsupported) _Row('Health Connect', _hcText(hc), route: '/body', tab: true),
-          _Row('Time zone', p.timezone),
-          const _Row('Units', 'kg · cm'),
-        ],
-      ),
+    void edit() => context.push('/profile/edit');
+    InfoItem e(String label, String value, {bool highlight = false}) =>
+        InfoItem(label, value, highlight: highlight, onTap: edit, action: 'Edit');
+    final sections = [
+      InfoSection('Body', [
+        e('Height', '${_num(p.heightCm)} cm'),
+        e('Weight', weight == null ? '—' : '${_num(weight)} kg'),
+        e('Date of birth', DateFormat('d MMM yyyy').format(p.dateOfBirth)),
+        e('Sex', p.sex == Sex.male ? 'Male' : 'Female'),
+      ]),
+      InfoSection('Goals and targets', [
+        e('Goal', _goalName[p.goal]!, highlight: true),
+        e('Activity level', _activityName[p.activityLevel]!),
+        InfoItem('Calories', t == null ? '—' : '${NumberFormat.decimalPattern().format(t.kcal)} kcal'),
+        InfoItem('Protein', t == null ? '—' : '${t.proteinG} g'),
+        InfoItem('Water', t == null ? '—' : litres(t.waterMl)),
+      ]),
+      InfoSection('Training', [
+        InfoItem('Weekly plan', planDays == 0 ? 'Not set' : '$planDays days a week', onTap: () => context.push('/plan'), action: 'Edit'),
+      ]),
     ];
 
     final top = MediaQuery.paddingOf(context).top;
@@ -132,7 +104,25 @@ class ProfileScreen extends ConsumerWidget {
                 Positioned(
                   right: 20,
                   top: top + 12,
-                  child: Semantics(
+                  child: Row(
+                    children: [
+                      Semantics(
+                        button: true,
+                        label: 'Settings',
+                        excludeSemantics: true,
+                        child: PressScale(
+                          child: GestureDetector(
+                            onTap: () => context.push('/settings'),
+                            child: const SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: GlassSurface(child: Center(child: Icon(Icons.settings_outlined, color: Q.text))),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Semantics(
                     button: true,
                     label: 'Edit profile',
                     excludeSemantics: true,
@@ -157,6 +147,8 @@ class ProfileScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
+                  ),
+                    ],
                   ),
                 ),
                 Positioned(
@@ -190,71 +182,13 @@ class ProfileScreen extends ConsumerWidget {
                     Expanded(child: _Stat(game?.badges.length.toString() ?? '—', 'badges')),
                   ],
                 ),
-                for (final (title, rows) in sections) ...[
-                  const SizedBox(height: 18),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4, bottom: 8),
-                    child: Semantics(header: true, child: Text(title, style: text.titleMedium)),
-                  ),
-                  GlassCard(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < rows.length; i++)
-                          _InfoRow(
-                            rows[i],
-                            last: i == rows.length - 1,
-                            onTap: rows[i].route != null
-                                ? () => rows[i].tab ? context.go(rows[i].route!) : context.push(rows[i].route!)
-                                : rows[i].edit
-                                ? () => context.push('/profile/edit')
-                                : null,
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 22),
-                GlassButton(
-                  label: 'Sign out',
-                  onPressed: () async {
-                    await ref.read(authRepositoryProvider).signOut();
-                    if (context.mounted) context.go('/sign-in');
-                  },
-                ),
-                const SizedBox(height: 10),
-                GlassButton(
-                  label: 'Delete account and data',
-                  danger: true,
-                  onPressed: () => _confirmDelete(context, ref),
-                ),
+                ...sections,
               ],
             ),
           ),
         ]),
       ),
     );
-  }
-}
-
-Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
-  final ok = await showGlassConfirm(
-    context,
-    title: 'Delete your account?',
-    message: "This permanently removes your profile, logs and photos. It can't be undone.",
-    confirmLabel: 'Delete everything',
-    cancelLabel: 'Keep my account',
-    icon: Icons.warning_amber_rounded,
-    danger: true,
-  );
-  if (!ok || !context.mounted) return;
-  try {
-    await ref.read(authRepositoryProvider).deleteAccount();
-    if (context.mounted) context.go('/sign-in');
-  } catch (_) {
-    if (context.mounted) {
-      showGlassToast(ScaffoldMessenger.of(context), "We couldn't delete your account. Check your connection and try again.", icon: Icons.error_outline);
-    }
   }
 }
 
@@ -283,41 +217,6 @@ class _Stat extends StatelessWidget {
           ],
         )),
       ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow(this.row, {required this.last, this.onTap});
-  final _Row row;
-  final bool last;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final content = Container(
-      constraints: const BoxConstraints(minHeight: 52),
-      decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: Q.track))),
-      child: Row(
-        children: [
-          Expanded(child: Text(row.label, style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w500, color: Q.text))),
-          Text(row.value, style: text.bodyMedium?.copyWith(color: row.highlight ? Q.lavender : Q.textSecondary)),
-          if (onTap != null) ...[
-            const SizedBox(width: 8),
-            const Icon(Icons.chevron_right, size: 18, color: Q.placeholder),
-          ],
-        ],
-      ),
-    );
-    if (onTap == null) {
-      return Semantics(label: '${row.label}, ${row.value}', excludeSemantics: true, child: content);
-    }
-    return Semantics(
-      button: true,
-      label: '${row.label}, ${row.value}. Edit',
-      excludeSemantics: true,
-      child: InkWell(onTap: onTap, child: content),
     );
   }
 }

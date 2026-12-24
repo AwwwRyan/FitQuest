@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../pro/presentation/pro_promo.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/glass.dart';
 import '../../../core/widgets/glass_kit.dart';
@@ -167,6 +168,7 @@ class HomeScreen extends ConsumerWidget {
             ),
           ],
         ),
+        const ProPromoCard(),
         const SectionTitle('This week'),
         _WeeklyQuestCard(game: game),
         const SectionTitle('Recent'),

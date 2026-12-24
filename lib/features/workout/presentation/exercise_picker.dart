@@ -7,6 +7,7 @@ import '../../../core/widgets/glass_kit.dart';
 import '../../../core/widgets/motion.dart';
 import 'exercise_icon.dart';
 import '../domain/exercises.dart';
+import '../domain/workout.dart';
 
 /// Search and tap to select several exercises; returns (name, kind) pairs.
 class ExercisePickerSheet extends StatefulWidget {
@@ -38,7 +39,7 @@ class ExercisePickerSheetState extends State<ExercisePickerSheet> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final q = _q.text.trim().toLowerCase();
+    final q = exerciseKey(_q.text); // "calf raises" finds Calf raise; a custom plural isn't a new exercise
     final list = searchExercises(q, group: _group);
     final custom = q.isNotEmpty && q.length <= 80 && findExercise(q) == null && !widget.already.contains(q);
     final n = _picked.length;

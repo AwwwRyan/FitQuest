@@ -21,7 +21,7 @@ Stop after each phase; next phase starts only when the user says so. At the end 
 - [x] plugin check (see status note)
 - [x] hook/automation suggestions proposed (not installed)
 - [x] user answers Phase 1 questions (D-026 to D-033)
-- [ ] user says go for Phase 1 (and confirms app id)
+- [x] user says go for Phase 1 (app id still a placeholder; confirm before Phase 8, see DECISIONS)
 
 ## Phase 1 - Scaffold, auth, profile and targets, theme, shell
 - [x] Phase 1 questions answered
@@ -44,14 +44,14 @@ Stop after each phase; next phase starts only when the user says so. At the end 
 - [x] User ran SETUP section 7 (link, db push, Gemini secret, deploy); all three functions ACTIVE
 - [x] Smoke test with a real key: parse-workout and analyze-meal (text) return valid data on a device
 - [x] Checked in the app (user, 2026-12-23): photo upload then analyze; UTC-quota migration pushed and functions redeployed. Cross-user denial and delete-account still to be confirmed by the user
-- [ ] `/ponytail-debt`
+- [x] `/ponytail-debt` (whole-repo ledger 2026-12-24, KNOWN_ISSUES)
 
 ## Phase 3: food logging + Home
 - [x] Q-007/008/009 answered (D-065); image_picker + flutter_image_compress approved and pinned
 - [x] Domain (rescale, totals), repository, providers, Log food screen, Home totals + Recent with delete
 - [x] `dart analyze` clean; `flutter test` 50 passed
 - [x] Phone check by the user: photo upload then analyze, edit/rescale, save, Home totals, delete meal
-- [ ] egm review of the review flow, impeccable audit/critique, `/ponytail-debt`
+- [x] egm review of the review flow (2026-12-24, D-111), impeccable audit/critique (Phase 4b), `/ponytail-debt` (2026-12-24 ledger)
 
 ## Phase 4: workouts
 - [x] Q-010 answered (D-066); speech_to_text approved by CLAUDE.md stack and pinned
@@ -88,7 +88,7 @@ Stop after each phase; next phase starts only when the user says so. At the end 
 - [x] Tests (sleep day rule, sync day range, water totals, a11y), `dart analyze` + `flutter test` clean
 - [x] Phone check 2026-12-23: water + Undo, sleep errors and save, weight, Health Connect steps (phone sensor), avatar upload; fixed sheet hidden under the nav bar, water toast delay, DST week bug. Not checked on a phone: "Add as workout" (no session source; covered by widget tests), Remove photo (pending)
 - [x] Profile workouts stat counts all workouts (D-094)
-- [ ] impeccable audit + critique of Body; `/ponytail-debt`
+- [x] impeccable audit + critique of Body (fixes in D-096); `/ponytail-debt` (2026-12-23, KNOWN_ISSUES)
 
 ## Pending before Phase 5 is closed
 - [x] Avatar photo upload, optional, initial as fallback (D-086): private bucket + owner-only policy, egm review, removed on account deletion (deletion needs the delete-account deploy)
@@ -118,9 +118,42 @@ Stop after each phase; next phase starts only when the user says so. At the end 
 - [x] impeccable audit + critique; `/ponytail-debt`
 - [x] Phone check after the user pushes and deploys
 
-## Phase 8
-Checklists written at the start of each phase, per the table above.
-- Phase 7 must include the workout day grid (four views, share as image with `share_plus`), D-095.
+## Phase 8a: Settings, reminders, widgets (D-114, D-115)
+- [x] Spec and egm review (design, zoom-out, codebase), user answers
+- [x] Settings screen: move Health Connect, time zone, sign out, delete; add privacy/terms/AI page, licences, version; drop Units; Send feedback row (D-119)
+- [ ] Pending route through splash and sign-in for notification and widget taps
+- [ ] Reminders: 4 types, per-user settings, 7-day one-shots, permission states, cleared on sign-out/delete; phone test incl. reboot
+- [ ] Widgets (Glance): Quick log 1x1-5x3, Water, Today, Streak + quests; data push; cleared on sign-out; phone test at several sizes
+- [ ] Tests, impeccable audit/critique of Settings and widgets, `/ponytail-debt`, docs
+
+## Phase 8b: QuestFit Pro subscription (D-116), before 8a reminders and widgets
+- [x] Spec + egm review, user answers (D-116, D-117)
+- [x] Migration (entitlements, free-tier quota, grant function), `verify-purchase` function, quota gate in AI functions; Deno tests
+- [x] App: purchase flow, paywall, Pro row in Settings, "free tries used" sheet, delete-account renewal cancel; tests
+- [x] Pro promotion for free users (D-118): Home card, AI notes, Progress teaser, tries-left toast; paywall photo
+- [x] Phone check after deploy (2026-12-24): free note, tries-left toasts, the 4th-try sheet, manual logging after the quota, the summary sheet and teaser, hiding the Home card. Fixes in CHANGELOG.
+- [x] impeccable audit of Settings, paywall and promotion (17/20) and /ponytail-review of 8b; fixes in D-119
+- [x] User: `npx supabase db push --remote` (refund fix migration) and redeploy `delete-account`
+- [ ] User: Play Console product and base plans, service account secret, internal testing track; test purchase on the phone
+
+## Road to launch (2026-12-24)
+Who does what, in order. Phase 8a and 8b detail is in their sections above.
+
+**1. Now (me):** commit the 8b work; wire release signing (`key.properties`, git-ignored; debug signing until the key exists); draft privacy policy, terms and account-deletion page text; data safety form answers.
+**2. You, in parallel:**
+- [ ] Optional `grant_pro` for yourself (then I check: no promotion, Pro screen "Pro until …", teaser gone)
+- [ ] SETUP 12 step 4 check: one "Calf raise" PR row; a quest with last week at 0 reads "A fresh start this week: …"
+- [ ] Play Console (SETUP 13): upload key (backed up, out of the repo, SHA-1 on the Android OAuth client) → app + Internal testing, you as tester and license tester, package `dev.aryansrivastava.questfit` → `questfit_pro` with 4 base plans (₹300/₹799/₹1,399/₹2,499; $4.99/$12.99/$22.99/$39.99), grace period + account hold on → service account with Play access, JSON as `PLAY_SERVICE_ACCOUNT`, delete the local file → test purchase as license tester
+**3. Phase 8a (me):** tap routing through splash/sign-in → 4 reminders + Settings Notifications → 4 widgets → clearing on sign-out/delete → phone tests (reboot, widget sizes) → docs and end-of-phase checks.
+**4. Together, once Play works:** test purchase, restore at launch, delete account with a subscription.
+**5. Before launch (you):**
+- [ ] Paid, capped AI keys (Gemini free tier trains on inputs and caused the photo timeouts)
+- [ ] Host privacy and terms at questfit.aryansrivastava.dev (text from step 1)
+- [ ] Play Console: data safety form (answers from step 1), health apps declaration, account-deletion page link
+- [ ] GST/tax in the Play payments profile; subscription disclosures (compliance checklist)
+- [ ] Run `clear_dummy.sql`
+**Done:** deploy (secrets, migrations, 6 functions); support email (D-119); free-user phone test; design audit; code review and fixes.
+**Deferred on purpose (KNOWN_ISSUES):** real-time Play notifications, pruning old free-try rows, switching plans in the app, a free-tries counter before use, the 4 remaining workout misreads.
 
 ## Status notes
 - **Step 0:** done.

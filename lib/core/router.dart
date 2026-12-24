@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -17,6 +18,9 @@ import '../features/quests/presentation/quests_screen.dart';
 import '../features/workout/domain/workout.dart' show WorkoutPrefill;
 import '../features/workout/presentation/log_workout_screen.dart';
 import '../features/workout/presentation/plan_screen.dart';
+import '../features/settings/presentation/settings_screen.dart';
+import '../features/pro/data/pro_repository.dart';
+import '../features/pro/presentation/pro_screen.dart';
 import 'shell/app_shell.dart';
 import 'widgets/logo.dart';
 import 'widgets/motion.dart';
@@ -107,10 +111,19 @@ GoRouter router(Ref ref) {
         pageBuilder: (_, s) => _rise(s, LogWorkoutScreen(prefill: s.extra as WorkoutPrefill?)),
       ),
       GoRoute(path: '/plan', pageBuilder: (_, s) => _rise(s, const PlanScreen())),
+      GoRoute(path: '/settings', pageBuilder: (_, s) => _rise(s, const SettingsScreen())),
+      GoRoute(path: '/pro', pageBuilder: (_, s) => _rise(s, const ProScreen())),
       GoRoute(path: '/progress/food', pageBuilder: (_, s) => _rise(s, const FoodOverTimeScreen())),
       GoRoute(path: '/log-food', pageBuilder: (_, s) => _rise(s, const LogFoodScreen())),
       StatefulShellRoute(
-        builder: (_, _, shell) => GameListener(child: AppShell(shell: shell)),
+        // The Play purchase listener lives as long as the signed-in shell (D-117).
+        builder: (_, _, shell) => Consumer(
+          builder: (_, ref, child) {
+            ref.watch(proPurchaseProvider);
+            return child!;
+          },
+          child: GameListener(child: AppShell(shell: shell)),
+        ),
         navigatorContainerBuilder: tabContainer,
         branches: [
           StatefulShellBranch(

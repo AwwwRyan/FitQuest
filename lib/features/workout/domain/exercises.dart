@@ -54,10 +54,9 @@ const exerciseLibrary = [
 
 final _byName = {for (final e in exerciseLibrary) e.name: e};
 
-/// Built-in exercise by name, or null for a custom one. A plural matches ("calf raises" → calf raise).
+/// Built-in exercise by name, or null for a custom one. A plural matches ("calf raises" → calf raise, D-109).
 Exercise? findExercise(String name) {
-  final k = name.trim().toLowerCase();
-  return _byName[k] ?? (k.endsWith('s') && !k.endsWith('ss') ? _byName[k.substring(0, k.length - 1)] : null);
+  return _byName[exerciseKey(name)];
 }
 
 /// "bench press" → "Bench press".
@@ -85,14 +84,14 @@ class PlanDay {
   factory PlanDay.fromRow(Map<String, dynamic> j) => PlanDay(
     weekday: (j['weekday'] as num).toInt(),
     title: j['title'] as String,
-    exercises: (j['exercises'] as List).cast<String>(),
+    exercises: [for (final e in j['exercises'] as List) exerciseKey(e as String)],
   );
 
   Map<String, dynamic> toRow(String userId) => {
     'user_id': userId,
     'weekday': weekday,
     'title': title.trim(),
-    'exercises': [for (final e in exercises) e.trim().toLowerCase()],
+    'exercises': [for (final e in exercises) exerciseKey(e)],
   };
 }
 
@@ -143,7 +142,7 @@ Map<String, List<WorkoutEntry>> lastSessionSets(List<Workout> recent) {
   for (final w in recent) {
     final here = <String, List<WorkoutEntry>>{};
     for (final e in w.entries) {
-      here.putIfAbsent(e.exercise.trim().toLowerCase(), () => []).add(e);
+      here.putIfAbsent(exerciseKey(e.exercise), () => []).add(e);
     }
     here.forEach((k, v) => out.putIfAbsent(k, () => v));
   }
@@ -152,7 +151,7 @@ Map<String, List<WorkoutEntry>> lastSessionSets(List<Workout> recent) {
 
 /// The rows a freshly added exercise starts with: last session's sets, or one empty-ish set.
 List<WorkoutEntry> startingSets(String name, String kind, Map<String, List<WorkoutEntry>> last) {
-  final key = name.trim().toLowerCase();
+  final key = exerciseKey(name);
   final prev = last[key]?.where((e) => e.kind == kind).toList() ?? const [];
   if (prev.isNotEmpty) return [for (final e in prev) e.copyWith(exercise: key)];
   return [

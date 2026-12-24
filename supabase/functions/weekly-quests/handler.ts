@@ -1,5 +1,6 @@
 // POST { targets?: { kcal, protein_g, water_ml } } -> { week_start, quests } (API.md "weekly-quests", D-100..D-102)
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { googlePlay, type Play } from "../_shared/play.ts";
 import { askValidated, ProviderError, route } from "../_shared/ai.ts";
 import { admin, authenticate, fail, json, readJson, refundQuota, takeQuota } from "../_shared/http.ts";
 import { QUESTS_SYSTEM } from "../_shared/prompts.ts";
@@ -19,6 +20,7 @@ export const deps = {
       global: { headers: { Authorization: req.headers.get("Authorization")! } },
     }),
   ask: askValidated,
+  play: googlePlay as Play,
 };
 
 export async function handle(req: Request, d = deps): Promise<Response> {
@@ -63,7 +65,8 @@ export async function handle(req: Request, d = deps): Promise<Response> {
 
     let picks: Pick[] | null = null;
     try {
-      if (await takeQuota(db, user.id, "quests")) {
+      const pool = await takeQuota(db, user, "quests", d.play);
+      if (!(pool instanceof Response)) {
         try {
           const { value } = await d.ask(
             route("workout", false), QUESTS_SYSTEM,
@@ -73,7 +76,7 @@ export async function handle(req: Request, d = deps): Promise<Response> {
           picks = value;
         } catch (e) {
           console.error("quest AI failed", e instanceof Error ? e.message : e);
-          if (e instanceof ProviderError) await refundQuota(db, user.id, "quests");
+          if (e instanceof ProviderError) await refundQuota(db, user, "quests", pool);
         }
       }
     } catch (e) {

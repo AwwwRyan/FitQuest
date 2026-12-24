@@ -49,3 +49,6 @@ test/_shots/
 # AI test bench: local keys and run outputs (D-083)
 supabase/evals/.env*
 supabase/evals/results/
+
+# Android build output from Gradle runs at the android/ root
+/android/build/

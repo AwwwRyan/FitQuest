@@ -19,7 +19,7 @@ Business-logic questions only. Each is asked in the phase shown. Answers move in
 - Q-009 Gram-rescaling edge cases (zero grams, hand-edited fields, items added manually). **Answered: Flag the field, do not rescale (D-065)**
 
 ## Phase 4
-- Q-010 How should exercise names be normalised? PRs by heaviest weight or estimated 1RM? **Answered: lowercase+trim; heaviest weight; run PRs prorated by pace (D-066)**
+- Q-010 How should exercise names be normalised? PRs by heaviest weight or estimated 1RM? **Answered: lowercase+trim; heaviest weight; run PRs prorated by pace (D-066); plurals merge (D-109)**
 
 ## Phase 5
 - Saving on Body? **Answered: water instant, sleep + weight on Save check-in (D-087)**
@@ -41,3 +41,7 @@ Business-logic questions only. Each is asked in the phase shown. Answers move in
 - ~~Water target~~ Answered: 35 ml per kg, nearest 250 ml (D-057).
 - ~~Does the + fan out or open Log workout?~~ Answered: keep the fan-out (D-085).
 - ~~Avatar photo~~ Answered: uploadable and optional, first initial as fallback (D-086).
+
+## Phase 8a
+- Settings, reminders, widgets: which ones and when? **Answered: all four reminders, four widgets, four packages, build now (D-114)**
+- ~~Which email should Settings > Send feedback (and AI-output reports) use? A support address, not a personal one.~~ **Answered -> D-119**

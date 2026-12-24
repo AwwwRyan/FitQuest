@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../pro/presentation/pro_promo.dart';
+import '../../pro/presentation/pro_screen.dart';
 import '../../../core/dictation.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/time.dart';
@@ -55,7 +57,7 @@ class _LogWorkoutScreenState extends ConsumerState<LogWorkoutScreen> {
 
   bool get _valid => _entries.isNotEmpty && _entries.every((e) => e.valid);
   bool get _dirty => _entries.isNotEmpty || _text.text.trim().isNotEmpty;
-  Set<String> get _inSession => {for (final e in _entries) e.exercise.trim().toLowerCase()};
+  Set<String> get _inSession => {for (final e in _entries) exerciseKey(e.exercise)};
 
   @override
   void initState() {
@@ -99,7 +101,7 @@ class _LogWorkoutScreenState extends ConsumerState<LogWorkoutScreen> {
   // ------------------------------------------------------------------ session edits
 
   void _addExercise(String name, String kind) {
-    final key = name.trim().toLowerCase();
+    final key = exerciseKey(name);
     if (_inSession.contains(key)) return;
     _entries = [..._entries, ...startingSets(key, kind, _last)];
   }
@@ -198,7 +200,7 @@ class _LogWorkoutScreenState extends ConsumerState<LogWorkoutScreen> {
   /// The AI leaves a number it couldn't read blank (D-080): take it from last time, else leave it for the user.
   WorkoutEntry _fillGaps(WorkoutEntry e) {
     if (!e.isStrength || (e.reps != null && e.weightKg != null)) return e;
-    final prev = _last[e.exercise.trim().toLowerCase()]?.where((p) => p.isStrength).firstOrNull;
+    final prev = _last[exerciseKey(e.exercise)]?.where((p) => p.isStrength).firstOrNull;
     return prev == null ? e : e.copyWith(reps: e.reps ?? prev.reps, weightKg: e.weightKg ?? prev.weightKg);
   }
 
@@ -223,7 +225,7 @@ class _LogWorkoutScreenState extends ConsumerState<LogWorkoutScreen> {
       final blanks = parsed.where((e) => !e.valid).length;
       setState(() {
         // Appended; a describe after picking adds to the session instead of replacing it.
-        _entries = [..._entries, ...parsed.where((e) => !have.contains(e.exercise.trim().toLowerCase()))];
+        _entries = [..._entries, ...parsed.where((e) => !have.contains(exerciseKey(e.exercise)))];
         _raw.add(said);
         _text.clear();
         _title ??= p.title;
@@ -232,17 +234,19 @@ class _LogWorkoutScreenState extends ConsumerState<LogWorkoutScreen> {
         _parsing = false;
         _mode = _Mode.pick;
       });
-      showGlassToast(
-        ScaffoldMessenger.of(context),
-        blanks == 0 ? 'Added ${p.entries.length} rows. Check the numbers.' : 'Added ${p.entries.length} rows. Fill in the $blanks marked ones.',
-        icon: Icons.auto_awesome,
-      );
+      final added = blanks == 0 ? 'Added ${p.entries.length} rows. Check the numbers.' : 'Added ${p.entries.length} rows. Fill in the $blanks marked ones.';
+      if (p.freeLeft == null) {
+        showGlassToast(ScaffoldMessenger.of(context), added, icon: Icons.auto_awesome);
+      } else {
+        showFreeLeftToast(context, p.freeLeft, 'AI workout', before: added);
+      }
     } on WorkoutError catch (e) {
       if (mounted) {
         setState(() {
           _error = e.message;
           _parsing = false;
         });
+        if (e.proRequired) showProSheet(context, onManual: () => setState(() => _mode = _Mode.pick));
       }
     }
   }
@@ -520,10 +524,9 @@ class _LogWorkoutScreenState extends ConsumerState<LogWorkoutScreen> {
       else
         GlassButton(label: 'Fill it in for me', onPressed: _text.text.trim().isEmpty ? null : _parse),
       const SizedBox(height: 10),
-      Text(
-        'Uses 1 of your daily AI reads. Picking exercises uses none.',
-        textAlign: TextAlign.center,
-        style: text.bodySmall?.copyWith(color: Q.textSecondary),
+      const AiUseNote(
+        free: 'Uses 1 of your 3 free AI workouts a week. Picking exercises uses none.',
+        proText: 'Uses 1 of your daily AI reads. Picking exercises uses none.',
       ),
     ],
   ]);
