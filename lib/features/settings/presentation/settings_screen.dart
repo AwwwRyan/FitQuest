@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoDatePicker, CupertinoDatePickerMode, CupertinoTheme, CupertinoThemeData, CupertinoTextThemeData;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +17,8 @@ import '../../pro/data/pro_repository.dart';
 import '../../pro/presentation/pro_screen.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/presentation/info_rows.dart';
+import '../../reminders/data/reminder_service.dart';
+import '../../reminders/domain/reminders.dart';
 
 const privacyUrl = 'https://questfit.aryansrivastava.dev/privacy'; // D-035
 const termsUrl = 'https://questfit.aryansrivastava.dev/terms';
@@ -72,6 +75,64 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Future<void> _toggleReminder(ReminderKind k, bool on, ReminderSettings s) async {
+    if (on) {
+      final allowed = await askNotificationPermission(); // Android 13+ asks once; later it answers at once
+      ref.invalidate(notificationsAllowedProvider);
+      if (!allowed) {
+        if (mounted) _toast('Notifications are off for QuestFit. Turn them on in Android settings.');
+        return;
+      }
+    }
+    await ref.read(remindersProvider.notifier).save(s.copyWith(k, enabled: on));
+  }
+
+  /// A wheel in the app's glass sheet, not the Material clock dial (user, 2026-12-24).
+  Future<void> _pickTime(ReminderKind k, ReminderSettings s) async {
+    final m = s.at(k);
+    var picked = m;
+    final save = await showGlassSheet<bool>(
+      context,
+      builder: (c) {
+        final text = Theme.of(c).textTheme;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(header: true, child: Text('${k.label} reminder', style: text.titleLarge)),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 200,
+                child: CupertinoTheme(
+                  data: CupertinoThemeData(
+                    brightness: Brightness.dark,
+                    textTheme: CupertinoTextThemeData(
+                      dateTimePickerTextStyle: text.headlineSmall?.copyWith(color: Q.text),
+                    ),
+                  ),
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.time,
+                    use24hFormat: MediaQuery.alwaysUse24HourFormatOf(c),
+                    minuteInterval: 5,
+                    initialDateTime: DateTime(2000, 1, 1, m ~/ 60, m % 60 - m % 5),
+                    onDateTimeChanged: (t) => picked = t.hour * 60 + t.minute,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              GlossyButton(label: 'Save', onPressed: () => Navigator.pop(c, true)),
+              const SizedBox(height: 8),
+              GlassButton(label: 'Cancel', onPressed: () => Navigator.pop(c, false)),
+            ],
+          ),
+        );
+      },
+    );
+    if (save ?? false) await ref.read(remindersProvider.notifier).save(s.copyWith(k, at: picked));
+  }
+
   Future<void> _signOut() async {
     try {
       await ref.read(authRepositoryProvider).signOut();
@@ -98,6 +159,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final p = ref.watch(profileProvider).value;
     final hc = ref.watch(healthStateProvider).value;
     final pro = ref.watch(proStatusProvider).value;
+    final reminders = ref.watch(remindersProvider).value;
+    final allowed = ref.watch(notificationsAllowedProvider).value ?? true;
     final top = MediaQuery.paddingOf(context).top;
     final zone = p?.timezone ?? '—';
     final device = _deviceZone;
@@ -123,6 +186,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             if (pro?.play ?? false) InfoItem('Manage subscription', 'Google Play', onTap: () => openManage(context)),
           ]),
+          if (reminders != null)
+            InfoSection(
+              'Reminders',
+              [
+                for (final k in ReminderKind.values)
+                  InfoItem(
+                    k.label,
+                    '${k == ReminderKind.quests ? 'Mon ' : ''}${TimeOfDay(hour: reminders.at(k) ~/ 60, minute: reminders.at(k) % 60).format(context)}',
+                    onTap: () => _pickTime(k, reminders),
+                    action: 'Change time',
+                    toggle: allowed && reminders.on.contains(k),
+                    onToggle: (v) => _toggleReminder(k, v, reminders),
+                  ),
+                if (!allowed && reminders.on.isNotEmpty)
+                  InfoItem('Notifications are off', 'Android settings', highlight: true, onTap: openNotificationSettings),
+              ],
+              note: allowed || reminders.on.isEmpty // not asked yet is not blocked
+                  ? "Skipped on days you've already logged it. Workout reminders follow your plan days."
+                  : 'Turn on in Android settings to get reminders.',
+            ),
           if (hc != null && hc.status != HcStatus.unsupported)
             InfoSection(
               'Connected apps',

@@ -135,7 +135,7 @@ final class ProPurchaseProvider
   }
 }
 
-String _$proPurchaseHash() => r'74b010219ad8a3f514bd24cdc058eb24ff662ab1';
+String _$proPurchaseHash() => r'd1ab48aef479b32a79f62f61cebd86e002092c7a';
 
 /// Listens to Play purchases for the whole session (started by the app shell), verifies each with
 /// the server before completing it (D-117), and exposes what the paywall should show.

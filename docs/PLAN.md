@@ -121,10 +121,10 @@ Stop after each phase; next phase starts only when the user says so. At the end 
 ## Phase 8a: Settings, reminders, widgets (D-114, D-115)
 - [x] Spec and egm review (design, zoom-out, codebase), user answers
 - [x] Settings screen: move Health Connect, time zone, sign out, delete; add privacy/terms/AI page, licences, version; drop Units; Send feedback row (D-119)
-- [ ] Pending route through splash and sign-in for notification and widget taps
-- [ ] Reminders: 4 types, per-user settings, 7-day one-shots, permission states, cleared on sign-out/delete; phone test incl. reboot
-- [ ] Widgets (Glance): Quick log 1x1-5x3, Water, Today, Streak + quests; data push; cleared on sign-out; phone test at several sizes
-- [ ] Tests, impeccable audit/critique of Settings and widgets, `/ponytail-debt`, docs
+- [x] Pending route through splash and sign-in for notification and widget taps (D-123)
+- [x] Reminders: 5 switches (D-123), per-user settings, 7-day one-shots, permission states, cleared on sign-out/delete; phone test incl. reboot
+- [x] Widgets (Glance): Quick log 1x1-5x3, Water, Today, Meals, Workout calendar (D-123); data push; cleared on sign-out; phone test at several sizes
+- [x] Tests (Flutter 180), impeccable audit/critique of Settings and widgets (17/20, 3 fixes), `/ponytail-debt`, docs
 
 ## Phase 8b: QuestFit Pro subscription (D-116), before 8a reminders and widgets
 - [x] Spec + egm review, user answers (D-116, D-117)

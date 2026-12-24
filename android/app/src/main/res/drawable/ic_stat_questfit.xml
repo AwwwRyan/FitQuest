@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon: the logo's three ascending bars, white on transparent (D-115). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M14,53 H24 A6,6 0 0 1 30,59 V83 A6,6 0 0 1 24,89 H14 A6,6 0 0 1 8,83 V59 A6,6 0 0 1 14,53 Z M43,33 H53 A6,6 0 0 1 59,39 V83 A6,6 0 0 1 53,89 H43 A6,6 0 0 1 37,83 V39 A6,6 0 0 1 43,33 Z M72,7 H82 A6,6 0 0 1 88,13 V83 A6,6 0 0 1 82,89 H72 A6,6 0 0 1 66,83 V13 A6,6 0 0 1 72,7 Z" />
+</vector>

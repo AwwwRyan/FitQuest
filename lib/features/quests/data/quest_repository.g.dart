@@ -134,4 +134,4 @@ final class GamificationProvider
   }
 }
 
-String _$gamificationHash() => r'f5dc8e83e9135fd180a74535e79376e73e509616';
+String _$gamificationHash() => r'faac357d3f3920af44c668f292aad68ff6ac0ac2';

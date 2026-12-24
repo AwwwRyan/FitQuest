@@ -142,6 +142,8 @@ class Gamification {
     this.newlyDone = const [],
     this.newlyEarned = const {},
     this.freezeNotice,
+    this.today,
+    this.trainedDays = const {},
   });
   final StreakResult streak;
   final DateTime week; // Monday of this quest week
@@ -152,6 +154,8 @@ class Gamification {
   final List<Quest> newlyDone; // completions written by this load
   final Set<String> newlyEarned; // badges added by this load
   final DateTime? freezeNotice;
+  final DayTotal? today; // today's totals: reminders and widgets (D-115)
+  final Set<DateTime> trainedDays; // this month at least: the calendar widget
 }
 
 /// Process memory for the provider: which weeks were already generated, and the workout history cache.
@@ -189,7 +193,9 @@ Future<Gamification?> gamification(Ref ref) async {
   Future<Gamification> load({required bool mayGenerate}) async {
     final today = todayIn(zone);
     final week = mondayOf(today);
-    final windowStart = addDays(week, -28);
+    // 28 days before this week, and at least the whole month (the workout calendar widget).
+    final monthStart = DateTime(today.year, today.month);
+    final windowStart = addDays(week, -28).isBefore(monthStart) ? addDays(week, -28) : monthStart;
     final (logDays, totalsList, quests, earned, count) = await (
       repo.logDays(),
       repo.dayTotals(windowStart, today),
@@ -300,6 +306,8 @@ Future<Gamification?> gamification(Ref ref) async {
       newlyDone: newlyDone,
       newlyEarned: added,
       freezeNotice: notice,
+      today: totals[today],
+      trainedDays: {for (final t in totalsList) if (t.trained) t.day},
     );
   }
 

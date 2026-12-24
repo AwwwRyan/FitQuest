@@ -84,6 +84,7 @@
 - Tests: Deno 43 (Play states, re-check, ownership, free/Pro gate), Flutter 167.
 
 ### Phase 8a (in progress, 2026-12-24)
+- Reminders and home-screen widgets (D-115, D-123): 5 local reminders with times in Settings > Reminders, Android 13 permission, 7-day one-shots rebuilt on every change; widgets Quick log, Water, Today, Meals, Workout calendar (Glance); wheel time picker; skeletons for the Home streak and weekly quest; notification and widget taps open allow-listed screens after sign-in; sign-out clears both. Packages `flutter_local_notifications` 22.3.3, `home_widget` 0.11.0; core library desugaring and the Compose compiler plugin.
 - Settings screen (D-114): Health Connect, time zone (use phone zone), What the AI sees, privacy and terms links, version, licences, sign out, delete. Profile keeps body, targets and training. Packages `url_launcher` 6.3.3 and `package_info_plus` 10.2.2.
 
 ### Before Phase 8 (2026-12-24)

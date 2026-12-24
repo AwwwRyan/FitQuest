@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_quick_log_label">Quick log</string>
+    <string name="widget_quick_log_description">Log a workout or food in one tap.</string>
+    <string name="widget_water_label">Water</string>
+    <string name="widget_water_description">Water today. Tap to add some on Body.</string>
+    <string name="widget_today_label">Today</string>
+    <string name="widget_today_description">Protein, water and your streak today.</string>
+    <string name="widget_meals_label">Meals</string>
+    <string name="widget_meals_description">Today\'s meals, and a button to add one.</string>
+    <string name="widget_calendar_label">Workout calendar</string>
+    <string name="widget_calendar_description">This month, with every day you worked out marked.</string>
+</resources>

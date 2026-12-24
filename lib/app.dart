@@ -5,6 +5,9 @@ import 'core/env.dart';
 import 'core/router.dart';
 import 'core/theme/theme.dart';
 import 'core/theme/tokens.dart';
+import 'features/auth/data/auth_repository.dart';
+import 'features/reminders/data/reminder_service.dart';
+import 'features/widgets/data/widget_sync.dart';
 
 class QuestFitApp extends ConsumerWidget {
   const QuestFitApp({super.key});
@@ -19,6 +22,17 @@ class QuestFitApp extends ConsumerWidget {
         home: const _SetupNeeded(),
       );
     }
+    // Listened here, not in the tab shell: Riverpod pauses listeners on hidden routes, and the
+    // shell is hidden under Settings, where reminders change. Both do nothing while signed out.
+    ref.listen(reminderSyncProvider, (_, _) {});
+    ref.listen(widgetSyncProvider, (_, _) {});
+    // Signed out, deleted or session lost: nothing of the last account stays on the phone (D-115).
+    ref.listen(authSessionProvider, (_, s) {
+      if (s.hasValue && s.value == null) {
+        cancelAllReminders();
+        clearWidgets();
+      }
+    });
     return MaterialApp.router(
       title: 'QuestFit',
       theme: buildTheme(),

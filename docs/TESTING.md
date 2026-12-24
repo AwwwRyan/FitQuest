@@ -34,6 +34,12 @@ Change a prompt only when the whole bench improves, then deploy once.
 - Built (2026-12-23): `test/body/body_test.dart` (10 domain tests, incl. activity rows never carry an unread column) and `test/body/body_screen_test.dart` (9 widget tests: connect, install, unsupported hidden, partial access, full access with nothing recorded shows 0 (D-096), weight autosaves once 2 s after the last tap, leaving the screen saves a pending weight at once (D-097), water add + Undo, failed water save); Body is also in `test/a11y_test.dart` at 1.0x and 1.5x. Not built yet: other-account sync guard.
 - Phone check 2026-12-23 (manual): water + Undo, sleep errors, Save check-in, weight trend, Health Connect connect and step sync (phone sensor), avatar upload and remove, Profile workouts count. Not on a phone: "Add as workout" (no session source).
 
+## Phase 8a: reminders and widgets (D-123)
+- `test/reminders/reminders_test.dart`: 7-day plan (meals and check-in daily, workout on plan days, quests on Monday), today's skips and past times, no digits in any copy, settings JSON round trip, allow-listed pending routes.
+- `test/reminders/widget_data_test.dart`: the widget data carries today, targets, streak, meals (newest first) and this month's workout days, never weight or calories.
+- Phone, 2026-12-24: permission prompt on the first switch; a reminder set 3 minutes ahead fired on time; its tap opened Log food over Home; after a reboot (and unlock) the alarms were re-armed and the next one fired inside its inexact window (about 3 minutes late).
+- Manual on the phone: turn a reminder on (Android 13 prompt), set it 2 minutes ahead, it fires and its tap opens the screen over Home; deny the permission and see the switches off with the Android settings row; reboot and a pending reminder still fires; sign out and nothing fires. Widgets: add all four, resize Quick log 1x1 to 5x3, log water and see Water and Today update, tap each widget (signed out too: sign in, then the screen opens). Meals lists today's meals; the calendar marks this month's workout days.
+
 ## Pro promotion (D-118)
 - `test/pro/pro_promo_test.dart`: the AI note shows the free allowance and See QuestFit Pro only to signed-in free users; Pro users see the plain note; nothing is promoted while the status is unknown; the summary teaser hides its example from screen readers; the toast counts down ("2 … left", "1 … workout left", "last") and is silent for Pro.
 - `pro_test.ts`: `takeQuota` gives a free user `free_left`; none left is 402.

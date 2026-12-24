@@ -65,12 +65,15 @@ class HomeScreen extends ConsumerWidget {
                 style: text.headlineMedium,
               ),
             ),
-            GlassChip(
-              label: streakLabel(game),
-              icon: Icons.local_fire_department,
-              onTap: () => context.go('/quests'),
-              semanticLabel: '${streakLabel(game)}. Open quests',
-            ),
+            if (game.value == null && game.isLoading)
+              Semantics(label: 'Loading your streak', child: const Skeleton(width: 190, height: 40, radius: 20))
+            else
+              GlassChip(
+                label: streakLabel(game),
+                icon: Icons.local_fire_department,
+                onTap: () => context.go('/quests'),
+                semanticLabel: '${streakLabel(game)}. Open quests',
+              ),
             const SizedBox(width: 8),
             Avatar(name: name, size: 48, image: _photo(ref), onTap: () => context.push('/profile'), semanticLabel: 'Profile'),
           ],
@@ -328,12 +331,19 @@ class _WeeklyQuestCard extends StatelessWidget {
       Expanded(child: Text('Weekly quest', style: text.titleMedium)),
       TextButton(onPressed: () => context.go('/quests'), child: const Text('All quests')),
     ]);
+    // Loading, or this week's quests are still being made: a placeholder shaped like the card.
+    if ((g == null && game.isLoading) || (g != null && g.quests.isEmpty && !g.questsFailed)) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        header,
+        Semantics(label: "Loading this week's quest", child: const Skeleton(height: 132, radius: Q.radius)),
+      ]);
+    }
     if (g == null || g.quests.isEmpty) {
       return SurfaceCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           header,
           Text(
-            g != null && g.questsFailed ? "Couldn't load this week's quests. Open Quests to retry." : 'Getting this week\'s quests ready.',
+            "Couldn't load this week's quests. Open Quests to retry.",
             style: text.bodyMedium?.copyWith(color: Q.textSecondary),
           ),
         ]),

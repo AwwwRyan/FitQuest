@@ -47,11 +47,14 @@ class QuestsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Semantics(
-                  label: done == null ? 'Quests loading' : '$done of 3 quests done this week',
-                  excludeSemantics: true,
-                  child: Text('${done ?? '—'} / 3', style: text.displayMedium),
-                ),
+                if (done == null && game.isLoading)
+                  Semantics(label: 'Quests loading', child: const Skeleton(width: 120, height: 48, radius: 12))
+                else
+                  Semantics(
+                    label: done == null ? 'Quests loading' : '$done of 3 quests done this week',
+                    excludeSemantics: true,
+                    child: Text('${done ?? '—'} / 3', style: text.displayMedium),
+                  ),
                 Text(
                   'done this week · ${resetCountdown(zone)}',
                   style: text.titleMedium?.copyWith(color: Q.textTertiary),

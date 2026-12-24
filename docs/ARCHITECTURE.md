@@ -49,6 +49,11 @@ Defaults in `lib/core/env.dart`, overridable with `--dart-define` (D-046, D-041)
 - **Toasts:** the shell listens and shows one toast per newly completed quest ("Quest done: Train on 4 days. Freeze earned.") and per new badge; more than 2 new badges in one load = one toast "3 badges earned. See them in Quests." TalkBack reads toasts (live region).
 - Home's streak chip and weekly quest card, Profile's streak and badges stats and the Quests screen read the same provider. Cost per load: 4 small requests (+ history pages only while those badges are unearned); writes only when something new happened.
 
+## Reminders and widgets (Phase 8a, D-115, D-123)
+- `lib/features/reminders`: pure planner (`domain/reminders.dart`) and `reminderSync` (cancel all, schedule the next 7 days). `lib/features/widgets/data/widget_sync.dart` pushes today's numbers to the Glance widgets in `android/app/src/main/kotlin/.../Widgets.kt`.
+- Both are watched by the signed-in shell (`router.dart`), next to the Play purchase listener; `app.dart` clears both whenever the session is gone.
+- `lib/core/launch_route.dart`: the allow-list and the pending route that notification and widget taps fill; `GameListener` opens it.
+
 ## Progress (Phase 7)
 Edge Functions `weekly-quests` and `progress-summary` keep their logic in `handler.ts` (`handle(req, deps)`, with the admin client, the caller's client and the AI call in `deps`); `index.ts` only serves it, so tests can pass fakes.
 

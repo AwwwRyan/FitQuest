@@ -103,3 +103,11 @@
 - Free tries left are shown only after an AI log (toast), not before. Trigger: a `free_left` read endpoint if users ask.
 - The Home card's "Hide for a week" is stored per device, not per account.
 - Until `FREE_TRIES_KEY` is set, free users' AI calls fail with a server error (SETUP.md 13).
+
+## Phase 8a (reminders and widgets)
+- Reminders are inexact (allowed while idle): they can arrive some minutes late, later on phones with strict battery saving. Exact alarms would need a Play-reviewed permission.
+- Reminders cover 7 days from the last time the app was open (by design, D-115): someone who stops opening the app stops getting them.
+- Widgets only change when the app pushes data (after a log or on open); a widget's numbers can't move while the app is closed. After midnight they say "Open QuestFit to update" until the app is opened.
+- Widgets use the system font, not Inter (Glance can't load app fonts).
+- `flutter_local_notifications` is pinned at 22.3.3 (D-123): move to 23.x with the AGP 9.1 / compileSdk 37 upgrade.
+- `/ponytail-debt` (2026-12-24): still 7 markers, all with a trigger; Phase 8a added none.

@@ -6,6 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/env.dart';
+import 'features/reminders/data/reminder_service.dart';
+import 'features/widgets/data/widget_sync.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,5 +18,7 @@ Future<void> main() async {
   if (Env.isConfigured) {
     await Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabasePublishableKey);
   }
+  await initNotifications();
+  listenWidgetLaunches();
   runApp(const ProviderScope(child: QuestFitApp()));
 }
