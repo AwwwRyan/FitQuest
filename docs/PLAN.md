@@ -139,7 +139,7 @@ Stop after each phase; next phase starts only when the user says so. At the end 
 ## Road to launch (2026-12-24)
 Who does what, in order. Phase 8a and 8b detail is in their sections above.
 
-**1. Now (me):** commit the 8b work; wire release signing (`key.properties`, git-ignored; debug signing until the key exists); draft privacy policy, terms and account-deletion page text; data safety form answers.
+**1. Now (me):** ~~commit the 8b work~~ (370aeea); ~~security fixes D-121~~ (deployed); ~~wire release signing~~ (D-120); ~~policy pages and Play Console answers~~ (`docs/legal/`, D-122). Next: Phase 8a.
 **2. You, in parallel:**
 - [ ] Optional `grant_pro` for yourself (then I check: no promotion, Pro screen "Pro until …", teaser gone)
 - [ ] SETUP 12 step 4 check: one "Calf raise" PR row; a quest with last week at 0 reads "A fresh start this week: …"
@@ -148,8 +148,9 @@ Who does what, in order. Phase 8a and 8b detail is in their sections above.
 **4. Together, once Play works:** test purchase, restore at launch, delete account with a subscription.
 **5. Before launch (you):**
 - [ ] Paid, capped AI keys (Gemini free tier trains on inputs and caused the photo timeouts)
-- [ ] Host privacy and terms at questfit.aryansrivastava.dev (text from step 1)
-- [ ] Play Console: data safety form (answers from step 1), health apps declaration, account-deletion page link
+- [ ] Fill the `[brackets]` in `docs/legal/`, then host privacy, terms and delete-account at questfit.aryansrivastava.dev
+- [ ] Play Console: data safety form, health apps declaration, account-deletion link (answers in `docs/legal/data-safety.md`)
+- [x] SETUP 12b: redeploy the six functions; turn off Email, Phone and Anonymous sign-in providers (2026-12-24)
 - [ ] GST/tax in the Play payments profile; subscription disclosures (compliance checklist)
 - [ ] Run `clear_dummy.sql`
 **Done:** deploy (secrets, migrations, 6 functions); support email (D-119); free-user phone test; design audit; code review and fixes.

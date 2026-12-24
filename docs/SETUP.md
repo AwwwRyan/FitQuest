@@ -94,9 +94,20 @@ Never run these on an account a real user depends on.
 3. Set the models from the bench (D-083): `npx supabase secrets set OPENAI_MEAL_MODEL=openai/gpt-oss-120b OPENAI_WORKOUT_MODEL=openai/gpt-oss-20b`. **Don't deploy the functions yet:** they now include the Pro gate, so first set `FREE_TRIES_KEY` and push the Phase 8b migration (section 13 steps 5-6), then deploy everything once: `npx supabase functions deploy weekly-quests progress-summary analyze-meal parse-workout delete-account verify-purchase`.
 4. Check: Personal records shows one "Calf Raise" row; a new week's quest with last week 0 reads "A fresh start this week: …".
 
+## 12b. After the D-121 security fix (2026-12-24)
+1. Redeploy all six functions (shared code changed): `npx supabase functions deploy weekly-quests progress-summary analyze-meal parse-workout delete-account verify-purchase`
+2. Supabase dashboard > Authentication > Sign In / Providers: turn **off** Email, Phone and Anonymous. The app only uses Google; the others would let accounts be made through the Auth API (they now get no free AI tries anyway).
+
 ## 13. QuestFit Pro (Phase 8b, D-116, D-117)
 Before selling Pro (launch blockers, D-117): paid and capped AI provider keys; release signing; the app on a testing track.
-1. **Release signing.** Create an upload key once (`keytool -genkey -v -keystore %USERPROFILE%\questfit-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`), keep it and its passwords out of the repo (back them up). Add its SHA-1 (`keytool -list -v -keystore ... -alias upload`) to the Android OAuth client in Google Cloud, and later Play's app-signing SHA-1 too. Claude wires `key.properties` (git-ignored) into the build when you're ready.
+1. **Release signing.** Create an upload key once (`keytool -genkey -v -keystore %USERPROFILE%\questfit-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`), keep it and its passwords out of the repo (back them up). Add its SHA-1 (`keytool -list -v -keystore ... -alias upload`) to the Android OAuth client in Google Cloud, and later Play's app-signing SHA-1 too. The build is wired (D-120): create `android/key.properties` (git-ignored, never commit it) with
+   ```
+   storeFile=C:/Users/<you>/questfit-upload.jks
+   storePassword=...
+   keyAlias=upload
+   keyPassword=...
+   ```
+   Then `flutter build appbundle --release` gives `build/app/outputs/bundle/release/app-release.aab` for Play. Without the file, release builds fall back to the debug key (fine for `flutter run --release`, refused by Play).
 2. **Play Console.** Create the app (package `dev.aryansrivastava.questfit`, D-032 still to confirm), upload a release build to **Internal testing**, add yourself as a tester and a **License tester** (Setup > License testing).
 3. **Subscription.** Monetize > Subscriptions > Create `questfit_pro`. Add 4 auto-renewing base plans with these IDs and prices: `monthly` (1 month) ₹300 / $4.99, `quarterly` (3 months) ₹799 / $12.99, `halfyear` (6 months) ₹1,399 / $22.99, `yearly` (1 year) ₹2,499 / $39.99. Set India in INR, let Play convert the rest from USD. No free trial. Grace period and account hold: on. Activate.
 4. **Service account.** Google Cloud > IAM > Service accounts > create `questfit-play`, create a JSON key. Play Console > Users and permissions > invite its email with "View financial data" and "Manage orders and subscriptions". Then `npx supabase secrets set PLAY_SERVICE_ACCOUNT="$(cat questfit-play.json)"` from a terminal (never paste it into chat), and delete the local JSON file.

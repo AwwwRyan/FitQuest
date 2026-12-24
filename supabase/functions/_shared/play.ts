@@ -90,7 +90,12 @@ async function accessToken(): Promise<string> {
 const base = () => `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PACKAGE}/purchases`;
 
 async function call(url: string, method = "GET"): Promise<Response> {
-  const res = await fetch(url, { method, headers: { Authorization: `Bearer ${await accessToken()}` } });
+  const auth = await accessToken();
+  // A network error's message can carry the URL, and the URL carries the purchase token: rethrow a constant.
+  const res = await fetch(url, { method, headers: { Authorization: `Bearer ${auth}` } })
+    .catch(() => {
+      throw new Error("play network error");
+    });
   if (res.status === 410 || res.status === 404) throw new GoneError(`play ${res.status}`);
   if (!res.ok) throw new Error(`play ${res.status}`); // never log the token or the body
   return res;

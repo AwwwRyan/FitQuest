@@ -49,13 +49,16 @@ export async function isPro(db: SupabaseClient, userId: string, play: Play = goo
 
 /**
  * Free tries are counted per Google account, as an HMAC with the FREE_TRIES_KEY secret, so they
- * survive account deletion without storing anything that names the person (D-117).
+ * survive account deletion without storing anything that names the person (D-117). Null without a
+ * Google identity: the app only signs in with Google, and a user-id key would reset on every new
+ * account made through the Auth API (D-121).
  */
-export async function freeSubject(user: User): Promise<string> {
+export async function freeSubject(user: User): Promise<string | null> {
   const secret = Deno.env.get("FREE_TRIES_KEY");
   if (!secret) throw new Error("FREE_TRIES_KEY is not set");
   const google = user.identities?.find((i) => i.provider === "google");
-  const id = google ? `google:${google.id}` : `user:${user.id}`;
+  if (!google) return null;
+  const id = `google:${google.id}`;
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(id)));
   return [...mac].map((b) => b.toString(16).padStart(2, "0")).join("");

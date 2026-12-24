@@ -192,7 +192,7 @@ void _aiSheet(BuildContext context) => showGlassSheet<void>(
           line('The workout text you type or speak, to turn it into sets.'),
           line('For quests and summaries: numbers only, from your food, workouts, water, weight and sleep (sleep from Health Connect included).'),
           line('Never your steps or active calories, your name or your email.'),
-          line('Requests go through our server to the AI provider (Google Gemini or an OpenAI-compatible model). Nothing goes from your phone to the AI directly.'),
+          line('Requests go through our server to the AI provider (Groq or Google Gemini). Nothing goes from your phone to the AI directly.'),
           const SizedBox(height: 8),
           GlassButton(label: 'Close', onPressed: () => Navigator.pop(c)),
         ],

@@ -32,7 +32,8 @@ export function fakeClient(
       log.push(`rpc.${name}`);
       return Promise.resolve({ data: rpc[name]?.(args) ?? null, error: null });
     },
-    auth: { getUser: () => Promise.resolve({ data: { user: { id: "u1" } }, error: null }) },
+    // App users always sign in with Google (free tries are keyed to that identity, D-121).
+    auth: { getUser: () => Promise.resolve({ data: { user: { id: "u1", identities: [{ provider: "google", id: "g1" }] } }, error: null }) },
   } as unknown as SupabaseClient;
 }
 

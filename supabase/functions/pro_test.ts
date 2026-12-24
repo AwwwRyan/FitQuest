@@ -122,14 +122,22 @@ Deno.test("verify-purchase: Google down is a retryable 503 and writes nothing", 
   assertEquals(w.updates.length, 0);
 });
 
-Deno.test("takeQuota: a free user gets the tries left; none left is 402 pro_required", async () => {
+Deno.test("takeQuota: a free user gets the tries left; none left, or no Google identity, is 402 pro_required", async () => {
   Deno.env.set("FREE_TRIES_KEY", "k".repeat(64));
-  const user = { id: "u1", identities: [] } as unknown as import("npm:@supabase/supabase-js@2").User;
-  const free = (left: number) => fakeClient(() => [], { take_free_quota: () => left }, []);
+  type U = import("npm:@supabase/supabase-js@2").User;
+  const user = { id: "u1", identities: [{ provider: "google", id: "g1" }] } as unknown as U;
+  const log: string[] = [];
+  const free = (left: number) => fakeClient(() => [], { take_free_quota: () => left }, log);
   const pool = await takeQuota(free(2), user, "meal");
   assertEquals(pool instanceof Response ? null : freeLeft(pool), { free_left: 2 });
   const none = await takeQuota(free(-1), user, "meal");
   assertEquals(none instanceof Response ? none.status : null, 402);
+
+  // An email account made through the Auth API would get fresh tries per account: no free tries at all.
+  log.length = 0;
+  const noGoogle = await takeQuota(free(2), { id: "u9", identities: [{ provider: "email", id: "e1" }] } as unknown as U, "meal");
+  assertEquals(noGoogle instanceof Response ? noGoogle.status : null, 402);
+  assertEquals(log.includes("rpc.take_free_quota"), false);
 });
 
 /** delete-account against a fake: the stored play row, a recorded cancel, deleteUser and empty buckets. */

@@ -45,6 +45,7 @@ export async function takeQuota(db: SupabaseClient, user: User, kind: Kind, play
     return data === true ? { pro: true } : limitReached(WHAT[kind]);
   }
   const subject = await freeSubject(user);
+  if (!subject) return fail(402, "pro_required", "You've used this week's free AI tries. Get QuestFit Pro, or log it by hand.");
   const { data, error } = await db.rpc("take_free_quota", { p_subject: subject, p_kind: kind, p_limit: FREE_LIMITS[kind] });
   if (error) throw error;
   return typeof data === "number" && data >= 0

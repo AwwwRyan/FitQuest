@@ -458,3 +458,18 @@ Three reviewers (design, zoom-out, codebase), 2026-12-24. The reviewed spec:
   - `refund_free_quota` refunds from the newest used row of the last 2 UTC days (a call across midnight UTC refunded nothing).
   - The Progress teaser shows only to free users (it stayed after subscribing from it). A lapsed Play row reads "has ended or is on hold" instead of "payment problem". Per-month plan prices drop paise ("₹266 a month"). Sign out and Delete show progress and disable both buttons; Sign out errors show a toast. Unused `ProStatus.playActive` removed.
   - Not done: telling the user when the next free try returns (needs the server to return it; KNOWN_ISSUES "free-tries counter").
+
+## D-120 Release signing from key.properties [CLAUDE-CODE]
+- `android/app/build.gradle.kts` reads `android/key.properties` (git-ignored with `*.jks`/`*.keystore`) into a `release` signing config; when the file is missing, release falls back to the debug key so local release runs keep working.
+- Alternatives: environment variables (harder on Windows for a one-person project); Play-generated upload key only (still needs a local upload key).
+
+## D-121 Security review fixes after the 8b commit [CLAUDE-CODE]
+- security-guidance flagged two issues in `370aeea`:
+  - Free tries fell back to the user id when there was no Google identity, so accounts made through the Auth API (email) would each get fresh tries. Now no Google identity = no free tries (402); Pro and grants are unaffected. The user also turns off the Email, Phone and Anonymous providers (SETUP 12b).
+  - A Play API network error could carry the request URL (which holds the purchase token) into the logs. `play.ts` now rethrows a constant message.
+
+## D-122 Policy pages and Play Console answers drafted [CLAUDE-CODE]
+- `docs/legal/`: `privacy.md`, `terms.md` and `delete-account.md` (for the user to host at questfit.aryansrivastava.dev/privacy, /terms, /delete-account) and `data-safety.md` (Data safety, Health apps and Data deletion answers for Play Console), written from the code as of 2026-12-24.
+- Placeholders the user fills in: legal name, Supabase region, the OpenAI-compatible provider and its data use, effective date. Not legal advice (Phase 8 compliance checklist applies).
+- The OpenAI-compatible provider is Groq (user, 2026-12-24); the policy and Settings > What the AI sees name it. Groq: no retention except temporary logs up to 30 days, no training (its docs); the Gemini free-tier sentence goes when the paid key lands.
+- Health Connect Limited Use sentence included as Play requires; Supabase and AI providers are declared as service providers (not "sharing").
